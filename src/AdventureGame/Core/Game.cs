@@ -142,7 +142,8 @@ public sealed class Game
         if (!exit.CanTraverse())
         {
             string doorName = exit.Door?.Name ?? "way";
-            return ActionResult.Fail($"The {doorName} is closed.");
+            string state = exit.Door is { IsLocked: true } ? "closed and locked" : "closed";
+            return ActionResult.Fail($"The {doorName} is {state}. Try OPEN {doorName.ToUpperInvariant()}.");
         }
 
         Player.MoveTo(exit.Destination);
