@@ -118,7 +118,7 @@ public sealed class Game
         CommandType.Open => HandleOpen(command.Argument),
         CommandType.Interact => HandleInteract(command.Argument),
         CommandType.Inventory => ActionResult.Ok(Player.Inventory.Describe()),
-        CommandType.Map => ActionResult.Fail("You don't have a map yet."),
+        CommandType.Map => ActionResult.Ok(DungeonMap.Render(Dungeon, Player)),
         CommandType.Help => ActionResult.Ok(HelpText),
         CommandType.Quit => HandleQuit(),
         _ => ActionResult.Fail("I don't understand that.")
