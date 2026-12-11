@@ -19,4 +19,8 @@ public sealed class Potion : Item, IUsable
     }
 
     public override string Describe() => "a healing potion";
+
+    public override char? MapSymbol => 'P';
+
+    public override string? MapTile => "PO";
 }

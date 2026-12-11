@@ -13,4 +13,8 @@ public sealed class Treasure : Item
     public override void OnTaken(Player player) => IsCollected = true;
 
     public override string Describe() => "the glittering treasure";
+
+    public override char? MapSymbol => '$';
+
+    public override string? MapTile => "$$";
 }

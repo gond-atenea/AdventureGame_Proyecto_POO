@@ -19,6 +19,7 @@ public static class Program
 
         Console.WriteLine($"(Dungeon seed: {seed}. Run with --seed {seed} to replay this exact dungeon.)\n");
         Console.WriteLine(game.Start());
+        ShowMap(game);
 
         while (!game.IsOver)
         {
@@ -27,13 +28,24 @@ public static class Program
             if (input is null)
                 break; // Fin de la entrada (Ctrl+D / Ctrl+Z).
 
+            Room roomBefore = game.Player.CurrentRoom;
             ActionResult result = game.ProcessCommand(input);
             Console.WriteLine(result.Message);
+
+            // Mapa automático: se redibuja cada vez que el jugador cambia de sala.
+            if (!game.IsOver && game.Player.CurrentRoom != roomBefore)
+                ShowMap(game);
         }
 
         Console.WriteLine();
         Console.WriteLine(game.EndMessage);
         return 0;
+    }
+
+    private static void ShowMap(Game game)
+    {
+        Console.WriteLine();
+        Console.WriteLine(game.RenderMap());
     }
 
     private static int? ParseSeed(string[] args)

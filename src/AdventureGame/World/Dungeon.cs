@@ -22,6 +22,9 @@ public sealed class Dungeon
 
     public IReadOnlyList<Room> Rooms => _rooms;
 
+    /// <summary>Plano de paredes y pisos para dibujar el mapa. null = se usa el mapa simple de cuadrícula.</summary>
+    public TileMap? TileMap { get; init; }
+
     public void AddRoom(Room room)
     {
         if (!_rooms.Contains(room))

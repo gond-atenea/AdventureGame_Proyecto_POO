@@ -32,4 +32,8 @@ public sealed class TreasureChest : LockableObject
         string state = IsOpen ? "open" : IsLocked ? "closed and locked" : "closed";
         return $"There is a treasure chest here ({state}).";
     }
+
+    public override char? MapSymbol => 'C';
+
+    public override string? MapTile => "CH";
 }

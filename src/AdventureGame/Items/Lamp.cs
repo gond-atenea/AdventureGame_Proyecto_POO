@@ -24,4 +24,8 @@ public sealed class Lamp : Item, IUsable, ILightSource
     }
 
     public override string Describe() => IsLit ? "a brass lamp (lit)" : "a brass lamp (off)";
+
+    public override char? MapSymbol => 'L';
+
+    public override string? MapTile => "LA";
 }

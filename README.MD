@@ -45,10 +45,43 @@ Sin `--seed`, los objetos se colocan al azar y el juego muestra la semilla usada
 | `OPEN <cosa>` | Abrir puertas y cofres (las llaves se usan solas) |
 | `INTERACT <cosa>` (o `PULL`) | Accionar la palanca |
 | `INVENTORY` / `I` | Ver lo que llevas |
-| `MAP` | **(Bono)** Mapa de las salas exploradas |
+| `MAP` | **(Bono)** Mapa de las salas exploradas (también aparece solo cada vez que te mueves) |
 | `HELP` / `QUIT` | Ayuda / salir |
 
 Los comandos no distinguen mayúsculas de minúsculas.
+
+### El mapa
+
+El calabozo está dibujado en el plano `src/AdventureGame/Data/dungeon-map.txt`
+(`0` = piso, `1` = pared, `2` = entrada; 72 × 48 cuadros). Cada cuadro se dibuja con 2 caracteres:
+
+| Se ve | Significa |
+|---|---|
+| `[]` | pared |
+| `  ` (dos espacios) | piso |
+| `..` | piso de una sala oscura que todavía no iluminaste |
+| `PL` | tú |
+| `::` | puerta cerrada |
+| `<>` | entrada/salida del calabozo |
+| `LA` `SW` `PO` `KE` `CH` `$$` `LV` `GO` | lámpara, espada, poción, llave, cofre, tesoro, palanca, goblin (`go` = derrotado) |
+
+- **Cada vez que cambias de sala** aparece una **ventana** del mapa centrada en ti (31 × 15 cuadros).
+- **`MAP`** muestra **todo lo que has explorado** (hasta 144 columnas: agranda la consola).
+- Hay niebla de exploración: solo se ven las salas que visitaste y los pasillos que salen de ellas.
+  Una sala oscura sin iluminar no muestra su contenido, el pasaje oculto no aparece hasta accionar
+  la palanca y el Grue nunca aparece.
+
+```
+Room: Great Hall   Health: Healthy   Carrying: LA
+          [][][][][][][][][][][]  [][][][][][][][][][]
+          []                                        []
+          []      []      []        []      []      [][][][][]
+[][][][][][]                                        [][]
+[]                        SW  PL  GO                [][]  [][]
+    [][][][]                                              []
+          []      []      []        []      []      []
+          [][][][][][][][][][]  [][][][][][][][][][][]
+```
 
 ### El calabozo
 
@@ -119,7 +152,9 @@ src/AdventureGame/
   Objects/                Door, TreasureChest, Lever
   Creatures/              Goblin, Grue
   Characters/             Player, Inventory, HealthState
-  World/                  Room, Exit, Dungeon, DungeonFactory, DungeonMap (bono)
+  Data/dungeon-map.txt    Plano del calabozo (0 piso, 1 pared, 2 entrada), incluido en el programa
+  World/                  Room, Exit, Dungeon, DungeonFactory, TileMap, TileMapRenderer (bono: mapa),
+                          DungeonMap (mapa simple para calabozos sin plano)
 tests/AdventureGame.Tests/  Pruebas xUnit (una clase por área del juego)
 RTM.MD                    Matriz de trazabilidad de requisitos
 .github/workflows/        Compilación y pruebas automáticas en GitHub Actions
@@ -133,7 +168,7 @@ RTM.MD                    Matriz de trazabilidad de requisitos
 | Herencia | `GameObject` → `Item` → `Lamp`, `Key`, `Potion`, `Weapon`, `Treasure`; `InteractiveObject` → `LockableObject` → `Door`, `TreasureChest`; `Creature` → `Goblin`, `Grue` |
 | Clases abstractas | `GameObject.Describe()` abstracto; `LockableObject.Open()` es un método plantilla que llama al abstracto `OnOpened()` |
 | Interfaces | `IUsable` (Lamp, Potion, Weapon), `IOpenable` (LockableObject), `IInteractable` (Lever), `ILightSource` (Lamp) |
-| Polimorfismo | `Game.HandleGo` y `Game.ApplyDarknessDanger` recorren `Creature` sin saber su tipo; `Weapon.Use` llama a `ReactToWeapon`; `Game.HandleUse` llama a `IUsable.Use` sin saber si es lámpara, poción o espada |
+| Polimorfismo | `GameObject.MapTile` / `MapSymbol` (cada clase elige cómo se ve en el mapa; el Goblin cambia de `GO` a `go` al ser derrotado), `Game.HandleGo` y `Game.ApplyDarknessDanger` recorren `Creature` sin saber su tipo; `Weapon.Use` llama a `ReactToWeapon`; `Game.HandleUse` llama a `IUsable.Use` sin saber si es lámpara, poción o espada |
 
 ## 7. Ciclo de vida de un comando
 

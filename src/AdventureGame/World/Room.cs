@@ -34,6 +34,9 @@ public sealed class Room
 
     public int MapY { get; }
 
+    /// <summary>Zona del plano (TileMap) que ocupa esta sala. null si el calabozo no tiene plano.</summary>
+    public TileRect? Area { get; init; }
+
     public IReadOnlyList<Item> Items => _items;
 
     public IReadOnlyList<InteractiveObject> Objects => _objects;

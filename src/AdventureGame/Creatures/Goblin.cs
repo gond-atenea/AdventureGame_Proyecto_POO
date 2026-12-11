@@ -44,4 +44,8 @@ public sealed class Goblin : Creature
     public override string Describe() => IsActive
         ? $"A snarling goblin guards the passage {_guardedExit.Direction.ToText()}."
         : "A defeated goblin cowers in the corner.";
+
+    public override char? MapSymbol => IsActive ? 'G' : 'g';
+
+    public override string? MapTile => IsActive ? "GO" : "go";
 }

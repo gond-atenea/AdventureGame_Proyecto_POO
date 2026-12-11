@@ -1,7 +1,8 @@
 namespace AdventureGame;
 
 /// <summary>
-/// Construye el calabozo base. Las salas y sus conexiones son fijas (una cuadrícula);
+/// Construye el calabozo base. Las salas y sus conexiones son fijas y coinciden con el plano
+/// Data/dungeon-map.txt (0 = piso, 1 = pared, 2 = entrada);
 /// los objetos recogibles se colocan AL AZAR, pero siempre en salas donde el juego sigue
 /// siendo ganable. La lámpara SIEMPRE cae en una sala iluminada.
 ///
@@ -25,17 +26,18 @@ public static class DungeonFactory
         var random = new Random(seed);
 
         // ---- Salas ----
-        var entrance = new Room("Entrance", "A cold stone hall at the mouth of the dungeon. Torches flicker on the walls.", false, 1, 3);
-        var armory = new Room("Armory", "Racks of broken weapons and rotten shields line the walls.", false, 2, 3);
-        var greatHall = new Room("Great Hall", "A vast hall with a high vaulted ceiling. Your footsteps echo.", false, 1, 2);
-        var wellRoom = new Room("Well Room", "An old stone well sits in the middle of the room. Light falls from a crack above.", false, 0, 2);
-        var catacombs = new Room("Catacombs", "Narrow tunnels lined with ancient bones.", true, 0, 1);
-        var crypt = new Room("Crypt", "Stone coffins stand in rows. The air smells of dust and decay.", true, 2, 2);
-        var library = new Room("Library", "Dusty shelves full of crumbling books. Candles burn on a reading table.", false, 1, 1);
-        var treasury = new Room("Treasury", "A small vault carved into the rock.", true, 1, 0);
+        // Cada sala ocupa una zona del plano Data/dungeon-map.txt (x0, y0, x1, y1).
+        var entrance = new Room("Entrance", "A cold stone hall at the mouth of the dungeon. Torches flicker on the walls.", false, 1, 3) { Area = new TileRect(29, 38, 42, 44) };
+        var armory = new Room("Armory", "Racks of broken weapons and rotten shields line the walls.", false, 2, 3) { Area = new TileRect(53, 38, 66, 44) };
+        var greatHall = new Room("Great Hall", "A vast hall with a high vaulted ceiling and stone pillars. Your footsteps echo.", false, 1, 2) { Area = new TileRect(26, 25, 45, 34) };
+        var wellRoom = new Room("Well Room", "An old stone well sits in the middle of the room. Light falls from a crack above.", false, 0, 2) { Area = new TileRect(4, 26, 17, 33) };
+        var catacombs = new Room("Catacombs", "A maze of narrow tunnels lined with ancient bones.", true, 0, 1) { Area = new TileRect(1, 13, 21, 23) };
+        var crypt = new Room("Crypt", "Stone coffins stand in rows. The air smells of dust and decay.", true, 2, 2) { Area = new TileRect(52, 26, 67, 33) };
+        var library = new Room("Library", "Dusty shelves full of crumbling books. Candles burn on a reading table.", false, 1, 1) { Area = new TileRect(27, 14, 44, 21) };
+        var treasury = new Room("Treasury", "A small vault carved into the rock.", true, 1, 0) { Area = new TileRect(30, 2, 41, 8) };
 
         var treasure = new Treasure();
-        var dungeon = new Dungeon(entrance, treasure, seed);
+        var dungeon = new Dungeon(entrance, treasure, seed) { TileMap = TileMap.LoadDefault() };
         foreach (Room room in new[] { armory, greatHall, wellRoom, catacombs, crypt, library, treasury })
             dungeon.AddRoom(room);
 

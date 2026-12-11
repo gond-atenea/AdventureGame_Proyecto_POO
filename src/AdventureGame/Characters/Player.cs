@@ -8,11 +8,13 @@ namespace AdventureGame;
 public sealed class Player
 {
     private readonly HashSet<Room> _visitedRooms = new();
+    private readonly HashSet<Room> _seenRooms = new();
 
     public Player(Room startRoom)
     {
         CurrentRoom = startRoom;
         _visitedRooms.Add(startRoom);
+        LookAround();
     }
 
     public HealthState Condition { get; private set; } = HealthState.Healthy;
@@ -29,6 +31,16 @@ public sealed class Player
     public IReadOnlyCollection<Room> VisitedRooms => _visitedRooms;
 
     public bool HasVisited(Room room) => _visitedRooms.Contains(room);
+
+    /// <summary>Salas que el jugador ha visto CON LUZ: solo de esas conoce el contenido (para el mapa).</summary>
+    public bool HasSeen(Room room) => _seenRooms.Contains(room);
+
+    /// <summary>Si la sala actual está iluminada, el jugador ve (y recuerda) lo que hay en ella.</summary>
+    public void LookAround()
+    {
+        if (CurrentRoom.IsIlluminatedFor(this))
+            _seenRooms.Add(CurrentRoom);
+    }
 
     public void MoveTo(Room destination)
     {

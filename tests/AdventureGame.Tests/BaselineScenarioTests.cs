@@ -43,7 +43,7 @@ public class BaselineScenarioTests
         ("take golden key", "Taken: golden key"),
         ("go north", "can't go north"),          // Pasaje todavía oculto.
         ("interact lever", "hidden passage"),
-        ("map", "*Library"),                     // BONO.
+        ("map", "Room: Library"),                 // BONO.
         ("go north", "Treasury"),
         ("take treasure", "no treasure here"),   // Sigue dentro del cofre.
         ("open chest", "unlock the chest"),

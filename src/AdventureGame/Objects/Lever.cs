@@ -29,4 +29,8 @@ public sealed class Lever : InteractiveObject, IInteractable
 
     public override string Describe() =>
         IsActivated ? "A rusty lever in the wall has been pulled down." : "A rusty lever sticks out of the wall.";
+
+    public override char? MapSymbol => IsActivated ? 'v' : 'V';
+
+    public override string? MapTile => IsActivated ? "lv" : "LV";
 }

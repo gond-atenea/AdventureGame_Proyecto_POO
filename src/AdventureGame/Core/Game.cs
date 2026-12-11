@@ -62,8 +62,17 @@ public sealed class Game
 
         // 5) End check
         UpdateState();
+        Player.LookAround(); // Recuerda lo que hay en la sala si ahora está iluminada (para el mapa).
         return result;
     }
+
+    /// <summary>
+    /// Mapa actual del calabozo. Program lo muestra tras cada movimiento (ventana alrededor del jugador);
+    /// el comando MAP muestra todo lo explorado (fullMap = true).
+    /// </summary>
+    public string RenderMap(bool fullMap = false) => Dungeon.TileMap is not null
+        ? TileMapRenderer.Render(Dungeon, Player, fullMap)   // Plano de Data/dungeon-map.txt.
+        : DungeonMap.Render(Dungeon, Player);                // Calabozos sin plano (por ejemplo, en pruebas).
 
     public string EndMessage => State switch
     {
@@ -118,7 +127,7 @@ public sealed class Game
         CommandType.Open => HandleOpen(command.Argument),
         CommandType.Interact => HandleInteract(command.Argument),
         CommandType.Inventory => ActionResult.Ok(Player.Inventory.Describe()),
-        CommandType.Map => ActionResult.Ok(DungeonMap.Render(Dungeon, Player)),
+        CommandType.Map => ActionResult.Ok(RenderMap(fullMap: true)),
         CommandType.Help => ActionResult.Ok(HelpText),
         CommandType.Quit => HandleQuit(),
         _ => ActionResult.Fail("I don't understand that.")

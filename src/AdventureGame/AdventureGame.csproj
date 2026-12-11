@@ -9,6 +9,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Plano del calabozo (0 = piso, 1 = pared, 2 = entrada), incluido dentro del .exe. -->
+    <EmbeddedResource Include="Data\dungeon-map.txt" LogicalName="AdventureGame.Data.dungeon-map.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Permite que el proyecto de pruebas vea los miembros internal. -->
     <InternalsVisibleTo Include="AdventureGame.Tests" />
   </ItemGroup>

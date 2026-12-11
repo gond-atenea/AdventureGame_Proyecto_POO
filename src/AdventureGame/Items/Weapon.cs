@@ -24,4 +24,8 @@ public sealed class Weapon : Item, IUsable
     }
 
     public override string Describe() => "a sword";
+
+    public override char? MapSymbol => 'S';
+
+    public override string? MapTile => "SW";
 }

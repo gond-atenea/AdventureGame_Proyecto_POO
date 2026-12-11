@@ -18,4 +18,8 @@ public sealed class Key : Item
     public bool Unlocks(LockableObject lockable) => lockable.RequiredKeyId == KeyId;
 
     public override string Describe() => WithArticle(Name);
+
+    public override char? MapSymbol => 'K';
+
+    public override string? MapTile => "KE";
 }
