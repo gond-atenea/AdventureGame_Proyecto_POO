@@ -43,6 +43,9 @@ public sealed class Room
     /// <summary>Salidas que el jugador conoce (las ocultas no aparecen).</summary>
     public IEnumerable<Exit> VisibleExits => _exits.Values.Where(e => e.IsEnabled).OrderBy(e => e.Direction);
 
+    /// <summary>Todas las salidas, incluidas las ocultas (para el mapa y las pruebas).</summary>
+    internal IEnumerable<Exit> AllExits => _exits.Values;
+
     public void AddItem(Item item)
     {
         if (!_items.Contains(item))
