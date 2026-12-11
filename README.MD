@@ -18,8 +18,8 @@ cofre con llaves, y gana al recoger el tesoro.
 ## 2. Clonar, restaurar, compilar, probar y ejecutar
 
 ```bash
-git clone https://github.com/<tu-usuario>/AdventureGame.git
-cd AdventureGame
+git clone https://github.com/gond-atenea/AdventureGame_Proyecto_POO.git
+cd AdventureGame_Proyecto_POO
 dotnet restore
 dotnet build
 dotnet test
