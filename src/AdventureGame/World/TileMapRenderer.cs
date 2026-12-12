@@ -15,8 +15,9 @@ namespace AdventureGame;
 ///     el pasaje oculto de la palanca no aparece hasta que se acciona.
 ///   - El contenido solo aparece en salas vistas con luz; el Grue nunca aparece.
 ///
-/// Dos modos: una VENTANA alrededor del jugador (mapa automático al moverse) o el mapa COMPLETO
-/// de lo explorado (comando MAP).
+/// Dos modos: una VENTANA alrededor del jugador (mapa automático al moverse) o el plano COMPLETO
+/// del calabozo (comando MAP). En el plano completo se ven todas las paredes y pisos, pero los objetos
+/// y criaturas solo en salas ya vistas con luz, y el pasaje oculto parece pared hasta usar la palanca.
 /// </summary>
 public static class TileMapRenderer
 {
@@ -35,13 +36,18 @@ public static class TileMapRenderer
         "Legend: PL you   [] wall   .. dark   :: closed door   <> dungeon exit\n"
       + "        LA lamp   SW sword   PO potion   KE key   CH chest   $$ treasure   LV lever   GO goblin";
 
-    /// <param name="fullMap">true = todo lo explorado (MAP); false = ventana alrededor del jugador.</param>
+    /// <param name="fullMap">true = el plano completo (MAP); false = ventana alrededor del jugador.</param>
     public static string Render(Dungeon dungeon, Player player, bool fullMap = false)
     {
         TileMap map = dungeon.TileMap ?? throw new InvalidOperationException("This dungeon has no tile map.");
         var layout = new Layout(map, dungeon);
         var canvas = new string?[map.Width, map.Height];
         (int X, int Y) playerTile = default;
+
+        // 0) Solo para MAP: el plano completo. Las paredes y los pisos se ven aunque no se hayan explorado,
+        //    pero un pasaje oculto se dibuja como pared hasta que la palanca lo abre.
+        if (fullMap)
+            DrawWholePlan(map, layout, canvas);
 
         // 1) Salas visitadas: piso y paredes.
         foreach (Room room in dungeon.Rooms.Where(player.HasVisited))
@@ -97,8 +103,31 @@ public static class TileMapRenderer
             }
         }
 
-        (int x0, int y0, int x1, int y1) = fullMap ? ExploredBounds(canvas, map) : Window(playerTile, map);
+        (int x0, int y0, int x1, int y1) = fullMap
+            ? (0, 0, map.Width - 1, map.Height - 1)
+            : Window(playerTile, map);
         return Compose(canvas, x0, y0, x1, y1, player);
+    }
+
+    /// <summary>Dibuja todo el plano: paredes, pisos de las salas, pasillos habilitados y puertas cerradas.</summary>
+    private static void DrawWholePlan(TileMap map, Layout layout, string?[,] canvas)
+    {
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+            canvas[x, y] = map[x, y] == TileMap.Wall ? WallTile : FloorTile;
+
+        foreach (Corridor corridor in layout.Corridors)
+        {
+            bool hidden = corridor.Rooms.Count == 2 && corridor.Exit is not { IsEnabled: true };
+            foreach ((int x, int y) in corridor.Tiles)
+                canvas[x, y] = hidden ? WallTile : map[x, y] == TileMap.Entrance ? ExitTile : FloorTile;
+
+            if (!hidden && corridor.Exit?.Door is { IsOpen: false })
+            {
+                (int dx, int dy) = corridor.DoorTile;
+                canvas[dx, dy] = ClosedDoorTile;
+            }
+        }
     }
 
     private static IEnumerable<string> VisibleTiles(Room room) =>
@@ -127,19 +156,6 @@ public static class TileMapRenderer
         int x0 = Math.Clamp(center.X - ViewRadiusX, 0, Math.Max(0, map.Width - width));
         int y0 = Math.Clamp(center.Y - ViewRadiusY, 0, Math.Max(0, map.Height - height));
         return (x0, y0, Math.Min(map.Width - 1, x0 + width - 1), Math.Min(map.Height - 1, y0 + height - 1));
-    }
-
-    private static (int, int, int, int) ExploredBounds(string?[,] canvas, TileMap map)
-    {
-        int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
-        for (int y = 0; y < map.Height; y++)
-        for (int x = 0; x < map.Width; x++)
-        {
-            if (canvas[x, y] is null) continue;
-            minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
-            minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
-        }
-        return (minX, minY, maxX, maxY);
     }
 
     private static string Compose(string?[,] canvas, int x0, int y0, int x1, int y1, Player player)

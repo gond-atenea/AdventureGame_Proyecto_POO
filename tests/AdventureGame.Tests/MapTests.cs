@@ -27,15 +27,33 @@ public class MapTests
     }
 
     [Fact]
-    public void Map_grows_as_the_player_explores()
+    public void Map_command_shows_the_whole_dungeon_from_the_start()
     {
         Game game = NewGame();
-        int before = Drawing(game.RenderMap(fullMap: true)).Split("[]").Length;
+        TileMap plan = game.Dungeon.TileMap!;
 
-        game.ProcessCommand("north");
-        game.ProcessCommand("west");
+        string[] rows = Drawing(game.ProcessCommand("map").Message).Split('\n');
 
-        Assert.True(Drawing(game.RenderMap(fullMap: true)).Split("[]").Length > before);
+        Assert.Equal(plan.Height, rows.Length);
+        Assert.Equal(2 * plan.Width, rows.Max(r => r.Length));
+        Assert.Contains(rows, r => r.Contains("PL"));
+        Assert.DoesNotContain("PO", string.Join("\n", rows)); // La poción está en una sala que aún no viste.
+    }
+
+    [Fact]
+    public void Hidden_passage_looks_like_a_wall_on_the_full_map_until_the_lever_is_pulled()
+    {
+        Game game = NewGame();
+        game.Player.Inventory.Add(new Key("iron key", "test", DungeonFactory.IronKeyId));
+        foreach (string command in new[] { "north", "open door", "north" })
+            game.ProcessCommand(command);
+        string Tile(int x, int y) => Drawing(game.RenderMap(fullMap: true)).Split('\n')[y].PadRight(200).Substring(2 * x, 2);
+
+        Assert.Equal("[]", Tile(38, 10)); // Cuadro del pasillo secreto Library -> Treasury.
+
+        game.ProcessCommand("interact lever");
+
+        Assert.Equal("  ", Tile(38, 10));
     }
 
     [Fact]

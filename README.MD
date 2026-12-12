@@ -66,9 +66,11 @@ El calabozo está dibujado en el plano `src/AdventureGame/Data/dungeon-map.txt`
 | `LA` `SW` `PO` `KE` `CH` `$$` `LV` `GO` | lámpara, espada, poción, llave, cofre, tesoro, palanca, goblin (`go` = derrotado) |
 
 - **Cada vez que cambias de sala** aparece una **ventana** del mapa centrada en ti (31 × 15 cuadros).
-- **`MAP`** muestra **todo lo que has explorado** (hasta 144 columnas: agranda la consola).
-- Hay niebla de exploración: solo se ven las salas que visitaste y los pasillos que salen de ellas.
-  Una sala oscura sin iluminar no muestra su contenido, el pasaje oculto no aparece hasta accionar
+- **`MAP`** muestra **el plano completo** del calabozo (144 columnas × 48 filas: maximiza la consola).
+  Se ven todas las paredes y pisos, pero los objetos y criaturas solo en salas que ya viste con luz,
+  y el pasaje secreto parece pared hasta que accionas la palanca.
+- En la ventana automática hay niebla de exploración: solo se ven las salas que visitaste y los
+  pasillos que salen de ellas. Una sala oscura sin iluminar no muestra su contenido, el pasaje oculto no aparece hasta accionar
   la palanca y el Grue nunca aparece.
 
 ```
