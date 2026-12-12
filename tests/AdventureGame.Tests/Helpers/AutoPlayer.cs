@@ -2,7 +2,7 @@ namespace AdventureGame.Tests.Helpers;
 
 /// <summary>
 /// Jugador automático para pruebas: recorre el calabozo base usando SOLO comandos de texto.
-/// Busca el camino más corto cuadro por cuadro (BFS) y lo escribe como "north 5", "west 3"...
+/// Para cambiar de sala usa GO (por las salidas); dentro de una sala camina con W/A/S/D ("d 5", "w 3"...).
 /// Sirve para comprobar que cualquier colocación aleatoria de objetos se puede ganar.
 /// </summary>
 public sealed class AutoPlayer
@@ -69,8 +69,34 @@ public sealed class AutoPlayer
     public GameObject Find(string name) =>
         Dungeon.Things().Select(t => t.Thing).First(t => t.Matches(name) && t.Position is not null);
 
-    /// <summary>Camina hasta quedar al lado (en cruz) del cuadro <paramref name="target"/>.</summary>
+    /// <summary>Letra W/A/S/D de cada dirección.</summary>
+    public static string Key(Direction direction) => direction switch
+    {
+        Direction.North => "w",
+        Direction.West => "a",
+        Direction.South => "s",
+        _ => "d"
+    };
+
+    /// <summary>
+    /// Llega hasta quedar al lado (en cruz) del cuadro <paramref name="target"/>: primero con GO hasta la sala
+    /// del objetivo (o una sala junto a su pasillo) y después caminando con W/A/S/D.
+    /// </summary>
     public void GoNextTo(Tile target)
+    {
+        Room? targetArea = Dungeon.RoomAt(target);
+        if (targetArea is not null && !Player.Position.IsNextTo(target))
+        {
+            IEnumerable<Room> goals = targetArea.IsCorridor ? Dungeon.RoomsTouching(targetArea) : new[] { targetArea };
+            if (!goals.Contains(Player.CurrentRoom) && Player.CurrentRoom != targetArea)
+                GoToRoom(goals.ToList());
+        }
+
+        WalkNextTo(target);
+    }
+
+    /// <summary>Camina con W/A/S/D hasta quedar al lado del cuadro.</summary>
+    public void WalkNextTo(Tile target)
     {
         for (int guard = 0; guard < 200 && !Player.Position.IsNextTo(target); guard++)
         {
@@ -81,10 +107,60 @@ public sealed class AutoPlayer
             int steps = Math.Min(path.TakeWhile(d => d == direction).Count(), CommandParser.MaxSteps);
             Tile before = Player.Position;
 
-            Do(steps == 1 ? direction.ToText() : $"{direction.ToText()} {steps}");
+            Do(steps == 1 ? Key(direction) : $"{Key(direction)} {steps}");
 
             if (Player.Position == before || !Player.IsAlive)
                 throw new InvalidOperationException($"Could not move:\n{string.Join("\n", Log.TakeLast(3))}");
+        }
+    }
+
+    /// <summary>Usa GO, sala por sala, hasta llegar a una de las salas <paramref name="goals"/>.</summary>
+    public void GoToRoom(List<Room> goals)
+    {
+        var previous = new Dictionary<Room, (Room From, Direction Direction)>();
+        var queue = new Queue<Room>();
+        queue.Enqueue(Player.CurrentRoom);
+        var seen = new HashSet<Room> { Player.CurrentRoom };
+        Room? reached = null;
+
+        while (queue.Count > 0)
+        {
+            Room room = queue.Dequeue();
+            if (goals.Contains(room)) { reached = room; break; }
+            foreach ((Direction direction, Room next) in Neighbours(room))
+            {
+                if (seen.Add(next))
+                {
+                    previous[next] = (room, direction);
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        if (reached is null)
+            throw new InvalidOperationException($"No route from {Player.CurrentRoom} to {string.Join(", ", goals)}.");
+
+        var route = new List<Direction>();
+        for (Room current = reached; current != Player.CurrentRoom; current = previous[current].From)
+            route.Insert(0, previous[current].Direction);
+
+        foreach (Direction direction in route)
+            Do($"go {direction.ToText()}");
+    }
+
+    /// <summary>Salas a las que se puede pasar con GO (salida habilitada, puerta abierta, sin goblin activo).</summary>
+    private IEnumerable<(Direction, Room)> Neighbours(Room area)
+    {
+        List<Room> sources = area.IsCorridor ? Dungeon.RoomsTouching(area).ToList() : new List<Room> { area };
+        HashSet<Exit> guarded = Dungeon.Things().Select(t => t.Thing).OfType<Goblin>()
+            .Where(g => g.IsActive).Select(g => g.GuardedExit).ToHashSet();
+
+        foreach (Room source in sources)
+        foreach (Exit exit in source.VisibleExits)
+        {
+            if (!exit.CanTraverse() || guarded.Contains(exit)) continue;
+            if (area.IsCorridor && !sources.Contains(exit.Destination)) continue;
+            yield return (exit.Direction, exit.Destination);
         }
     }
 

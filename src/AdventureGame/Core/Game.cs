@@ -86,17 +86,28 @@ public sealed class Game
     /// En una sala oscura sin luz, solo son seguros:
     ///   - QUIT y HELP (no son acciones dentro del mundo),
     ///   - USE de una fuente de luz que el jugador LLEVA (para encenderla),
-    ///   - GO de regreso por el mismo camino por el que entró a la sala (paso a paso, hasta salir).
+    ///   - volver por donde entró: GO hacia la sala de la que vino, o W/A/S/D desandando el camino
+    ///     de entrada cuadro por cuadro hasta salir.
     /// Cualquier otro comando VÁLIDO es inseguro, aunque luego no se pudiera completar
     /// (por ejemplo TAKE SWORD cuando no hay espada, o GO WEST contra una pared).
     /// </summary>
     private bool IsUnsafeInDarkness(Command command) => command.Type switch
     {
         CommandType.Quit or CommandType.Help => false,
-        CommandType.Go => !IsWayBack(command.Direction, command.Steps),
+        CommandType.Go => !IsGoBack(command.Direction),
+        CommandType.Step => !IsWayBack(command.Direction, command.Steps),
         CommandType.Use => Player.Inventory.FindByName(command.Argument) is not ILightSource,
         _ => true
     };
+
+    /// <summary>¿GO en esa dirección lleva de vuelta a la sala (o por el pasillo) por donde entró?</summary>
+    private bool IsGoBack(Direction direction)
+    {
+        (Room source, Exit? exit) = FindExit(direction);
+        if (exit is null || Player.PreviousRoom is not { } previous)
+            return false;
+        return exit.Destination == previous || previous == Dungeon.CorridorBetween(source, exit.Destination);
+    }
 
     /// <summary>¿Cada paso del movimiento vuelve sobre el camino de entrada, hasta salir de la sala oscura?</summary>
     private bool IsWayBack(Direction direction, int steps)
@@ -131,7 +142,8 @@ public sealed class Game
 
     private ActionResult Execute(Command command) => command.Type switch
     {
-        CommandType.Go => HandleGo(command.Direction, command.Steps),
+        CommandType.Go => HandleGo(command.Direction),
+        CommandType.Step => HandleStep(command.Direction, command.Steps),
         CommandType.Look => ActionResult.Ok(Player.CurrentRoom.Describe(Player)),
         CommandType.Take => HandleTake(command.Argument),
         CommandType.Drop => HandleDrop(command.Argument),
@@ -146,12 +158,67 @@ public sealed class Game
     };
 
     /// <summary>
-    /// Avanza hasta <paramref name="steps"/> cuadros. Se detiene antes si:
+    /// La salida en esa dirección. Desde una sala, su salida. Desde un pasillo, la salida que el pasillo
+    /// representa (por ejemplo, en el pasillo entre el Gran Salón y la Biblioteca, NORTH lleva a la Biblioteca).
+    /// </summary>
+    private (Room Source, Exit? Exit) FindExit(Direction direction)
+    {
+        Room here = Player.CurrentRoom;
+        if (!here.IsCorridor)
+            return (here, here.GetExit(direction));
+
+        List<Room> ends = Dungeon.RoomsTouching(here).ToList();
+        foreach (Room room in ends)
+        {
+            Exit? exit = room.GetExit(direction);
+            if (exit is not null && ends.Contains(exit.Destination))
+                return (room, exit);
+        }
+
+        return (here, null);
+    }
+
+    /// <summary>
+    /// GO: pasa directamente a la sala vecina por la salida de esa dirección y aparece en su entrada.
+    /// Lo pueden impedir: que no haya salida (o siga oculta), el goblin que la protege o una puerta cerrada.
+    /// </summary>
+    private ActionResult HandleGo(Direction direction)
+    {
+        (Room source, Exit? exit) = FindExit(direction);
+        if (exit is null)
+            return ActionResult.Fail($"You can't go {direction.ToText()} from here.");
+
+        // Las criaturas pueden impedir el paso (el goblin que protege esa salida).
+        foreach (Creature creature in Dungeon.Things().Select(t => t.Thing).OfType<Creature>())
+        {
+            ActionResult? reaction = creature.ReactToExitAttempt(exit, Player);
+            if (reaction is not null)
+                return reaction;
+        }
+
+        if (!exit.CanTraverse())
+        {
+            string state = exit.Door is { IsLocked: true } ? "closed and locked" : "closed";
+            return ActionResult.Fail($"The {exit.Door?.Name ?? "way"} is {state}. Walk next to it (W/A/S/D) and OPEN it.");
+        }
+
+        Room destination = exit.Destination;
+        Room? corridor = Dungeon.CorridorBetween(source, destination);
+        Tile arrival = Dungeon.ArrivalTile(source, destination);
+        Room outside = corridor ?? source;
+        Tile doorway = Enum.GetValues<Direction>().Select(arrival.Step).First(outside.ContainsTile);
+
+        Player.JumpTo(destination, arrival, doorway, corridor);
+        return ActionResult.Ok(destination.Describe(Player));
+    }
+
+    /// <summary>
+    /// W/A/S/D: avanza hasta <paramref name="steps"/> cuadros. Se detiene antes si:
     ///   - hay una pared o una puerta cerrada en el camino,
     ///   - una criatura reacciona (el goblin hiere o derrota),
     ///   - el jugador entra a otra sala o pasillo (para mostrar su descripción).
     /// </summary>
-    private ActionResult HandleGo(Direction direction, int steps)
+    private ActionResult HandleStep(Direction direction, int steps)
     {
         int walked = 0;
         Room startArea = Player.CurrentRoom;
@@ -302,9 +369,10 @@ public sealed class Game
 
     public const string HelpText =
         "Commands:\n"
-        + "  GO <north|south|east|west> [steps]   one square, or several: N, N 5, GO EAST 3\n"
+        + "  GO <north|south|east|west>  go to the next room through that exit (or just NORTH)\n"
+        + "  W / A / S / D [steps]       walk one square up / left / down / right, or several: D 5\n"
         + "  LOOK                        describe the room\n"
-        + "  TAKE <item>  /  DROP <item>   stand next to it (north, south, east or west)\n"
+        + "  TAKE <item>  /  DROP <item>  stand next to it (up, down, left or right)\n"
         + "  USE <item>                  lamp, potion, sword\n"
         + "  OPEN <thing>                doors and chests (keys are used automatically)\n"
         + "  INTERACT <thing>            levers (also PULL)\n"

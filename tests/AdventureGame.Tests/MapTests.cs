@@ -155,7 +155,7 @@ public class MapTests
     public void The_player_is_drawn_on_its_real_square()
     {
         Game game = NewGame();
-        game.ProcessCommand("west 3");
+        game.ProcessCommand("a 3");
 
         string[] rows = Drawing(game.RenderMap(fullMap: true)).Split('\n');
         Tile p = game.Player.Position;

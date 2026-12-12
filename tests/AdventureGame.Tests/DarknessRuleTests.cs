@@ -208,13 +208,13 @@ public class DarknessRuleTests
     public void Walking_back_along_the_way_in_is_safe_even_after_the_lamp_goes_off()
     {
         (Game game, Lamp lamp) = LongDarkRoom();
-        foreach (string command in new[] { "north", "north", "west 2" })
+        foreach (string command in new[] { "w", "w", "a 2" })
             game.ProcessCommand(command);
         game.ProcessCommand("use lamp"); // Se apaga a 2 cuadros de la entrada.
         Assert.False(lamp.IsLit);
 
-        game.ProcessCommand("east 2");   // Desanda el camino dentro de la sala.
-        game.ProcessCommand("south");    // Sale por donde entró.
+        game.ProcessCommand("d 2");      // Desanda el camino dentro de la sala.
+        game.ProcessCommand("s");        // Sale por donde entró.
 
         Assert.True(game.Player.IsAlive);
         Assert.True(game.Player.CurrentRoom.IsCorridor);
@@ -224,11 +224,39 @@ public class DarknessRuleTests
     public void Stepping_off_the_way_in_while_in_the_dark_is_fatal()
     {
         (Game game, _) = LongDarkRoom();
-        foreach (string command in new[] { "north", "north", "west 2", "use lamp" })
+        foreach (string command in new[] { "w", "w", "a 2", "use lamp" })
             game.ProcessCommand(command);
 
-        game.ProcessCommand("east 3"); // El tercer paso ya no es el camino de regreso.
+        game.ProcessCommand("d 3"); // El tercer paso ya no es el camino de regreso.
 
         Assert.False(game.Player.IsAlive);
     }
+
+    [Fact]
+    public void Go_back_to_the_room_you_came_from_is_safe_after_walking_in_through_a_corridor()
+    {
+        (Game game, Lamp lamp) = LongDarkRoom();
+        foreach (string command in new[] { "w", "w", "use lamp" }) // Entra caminando y apaga la lámpara.
+            game.ProcessCommand(command);
+        Assert.False(lamp.IsLit);
+
+        ActionResult result = game.ProcessCommand("go south");
+
+        Assert.True(game.Player.IsAlive);
+        Assert.Equal("Lit", game.Player.CurrentRoom.Name);
+        Assert.True(result.Success);
+    }
+
+    [Fact]
+    public void Go_into_the_dark_and_step_back_on_foot_is_also_safe()
+    {
+        var world = new TestWorld();
+        world.Do("go north"); // Dark Room, sin luz.
+
+        world.Do("s");        // Un paso atrás, al cuadro por donde entró.
+
+        Assert.True(world.Player.IsAlive);
+        Assert.Same(world.Hall, world.Player.CurrentRoom);
+    }
 }
+

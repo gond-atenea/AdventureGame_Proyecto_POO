@@ -2,9 +2,9 @@ namespace AdventureGame.Tests;
 
 /// <summary>
 /// Escenario de demostración de referencia del GDD (sección 9, pasos 1 a 15), el mismo del video demo
-/// (ver README.MD). Se juega cuadro por cuadro con la semilla 367:
-///   lamp y potion = Armería, sword = Gran Salón, iron key = Cripta (oscura, detrás del primer goblin),
-///   golden key = Biblioteca (detrás de la puerta de hierro).
+/// (ver README.MD). Usa GO para pasar de una sala a otra y W/A/S/D para caminar dentro de ellas.
+/// Semilla 367: lamp y potion = Armería, sword = Gran Salón, iron key = Cripta (oscura, detrás del
+/// primer goblin), golden key = Biblioteca (detrás de la puerta de hierro).
 /// El recorrido evita soltar la lámpara a oscuras y los objetivos inválidos a oscuras.
 /// </summary>
 public class BaselineScenarioTests
@@ -16,98 +16,70 @@ public class BaselineScenarioTests
     {
         // 1. Iniciar el juego.
         ("look", "Entrada"),
-        // 3. Movimiento inválido (contra la pared oeste de la Entrada).
-        ("west 6", "6 step"),
-        ("west", "can't go west"),
-        // 2. Moverse por varias salas: Entrada -> pasillo -> Armería.
-        ("north", "1 step"),
-        ("east 20", "Pasillo"),
-        ("east 20", "Armería"),
-        ("east 13", "POTION"),
-        ("north", "LAMP"),
-        // 6. Tomar, ver y soltar objetos.
+        // 3. Movimiento inválido: no hay salida al oeste.
+        ("go west", "can't go west"),
+        // 2. Moverse por varias salas (GO) y caminar dentro de ellas (W/A/S/D).
+        ("go east", "Armería"),
+        ("d 13", "POTION"),
+        ("w", "LAMP"),
+        // 6. Tomar, ver y soltar objetos (hay que estar al lado).
         ("take lamp", "Taken: lamp"),
         ("take potion", "Taken: potion"),
         ("inventory", "POTION"),
         ("drop potion", "Dropped: potion"),
         ("look", "poción curativa"),
         ("take potion", "Taken: potion"),
-        // De regreso: Armería -> pasillo -> Entrada -> pasillo -> Gran Salón.
-        ("south", "1 step"),
-        ("west 20", "Pasillo"),
-        ("west 17", "Entrada"),
-        ("west 7", "7 step"),
-        ("north 12", "Pasillo"),
-        ("north 8", "Gran Salón"),
-        ("north 5", "SWORD"),
+        ("go west", "Entrada"),
+        ("go north", "Gran Salón"),
+        ("w 5", "SWORD"),
         ("take sword", "Taken: sword"),
-        // 7. El goblin protege la salida a la Cripta: intentar pasar hiere al jugador.
-        ("east 10", "GOBLIN"),
-        ("south", "WOUNDED"),
+        // 7. El goblin protege la salida al este: intentar pasar hiere al jugador.
+        ("go east", "WOUNDED"),
         // 8. La poción cura.
         ("use potion", "wounds close"),
-        // 9. La espada derrota al goblin (está al lado) y se pasa por su salida.
+        // 9. Junto al goblin, la espada lo derrota, y se pasa por su salida.
+        ("d 10", "GOBLIN"),
         ("use sword", "cowers"),
-        ("south", "1 step"),
-        ("east 3", "Pasillo"),
-        ("east 2", "2 step"),
-        ("north 2", "2 step"),
-        ("east 3", "3 step"),
-        // 4. Entrar a una sala oscura sin luz y volver por donde se entró.
-        ("east", "completamente oscuro"),
-        ("west", "Pasillo"),
+        ("go east", "completamente oscuro"),
+        // 4. Sala oscura sin luz: volver por donde se entró es seguro.
+        ("go west", "Gran Salón"),
         // 5. Encender la lámpara, explorar, apagarla y volver a encenderla.
         ("use lamp", "switch the lamp on"),
-        ("east", "Cripta"),
+        ("go east", "Cripta"),
         ("look", "IRON KEY"),
         ("use lamp", "switch the lamp off"),
         ("use lamp", "switch the lamp on"),
-        ("south", "IRON KEY"),
+        ("s", "IRON KEY"),
         ("take iron key", "Taken: iron key"),
-        // Volver al Gran Salón y abrir la puerta de hierro.
-        ("north", "1 step"),
-        ("west 4", "Pasillo"),
-        ("west 3", "3 step"),
-        ("south 2", "2 step"),
-        ("west 12", "Gran Salón"),
-        ("west 9", "9 step"),
-        ("north 6", "Pasillo"),
-        ("north", "iron door (closed)"),
+        // Puerta de hierro: hay que caminar hasta ella para abrirla.
+        ("go west", "Gran Salón"),
+        ("a 9", "9 step"),
+        ("w 6", "Pasillo"),
+        ("go north", "closed and locked"),
         ("open door", "unlock the iron door"),
-        ("north 3", "Biblioteca"),
+        ("go north", "Biblioteca"),
         // 10. La palanca abre el pasaje secreto (y MAP muestra el plano completo: BONO).
-        ("east 7", "7 step"),
-        ("north 6", "LEVER"),
+        ("d 7", "7 step"),
+        ("w 6", "LEVER"),
         ("interact lever", "hidden passage"),
         ("map", "Sala: Biblioteca"),
         // El segundo goblin protege el pasaje secreto.
-        ("west 10", "GOBLIN"),
+        ("a 10", "GOBLIN"),
         ("use sword", "cowers"),
-        ("north 4", "Pasillo"),
-        ("north 2", "2 step"),
-        ("east 5", "5 step"),
-        ("north 3", "Cámara del Tesoro"),
+        ("go north", "Cámara del Tesoro"),
         // 11. Intentar abrir el cofre sin la llave.
-        ("north 4", "4 step"),
-        ("west 2", "CHEST"),
+        ("w 4", "4 step"),
+        ("a 2", "CHEST"),
         ("take treasure", "no treasure here"),
         ("open chest", "locked"),
-        // 12. Volver por la llave dorada a la Biblioteca.
-        ("east 2", "2 step"),
-        ("south 7", "Pasillo"),
-        ("south 2", "2 step"),
-        ("west 5", "5 step"),
-        ("south 6", "Biblioteca"),
-        ("south 4", "4 step"),
-        ("east 6", "GOLDEN KEY"),
+        // 12. Volver a la Biblioteca por la llave dorada.
+        ("go south", "Biblioteca"),
+        ("s 4", "4 step"),
+        ("d 6", "GOLDEN KEY"),
         ("take golden key", "Taken: golden key"),
-        ("west 6", "6 step"),
-        ("north 7", "Pasillo"),
-        ("north 2", "2 step"),
-        ("east 5", "5 step"),
-        ("north 3", "Cámara del Tesoro"),
-        ("north 4", "4 step"),
-        ("west 2", "CHEST"),
+        ("go north", "Cámara del Tesoro"),
+        ("w 4", "4 step"),
+        ("a 2", "CHEST"),
         // 13. Abrir el cofre.
         ("open chest", "unlock the chest"),
         // 14. TAKE TREASURE gana el juego.
@@ -157,11 +129,10 @@ public class BaselineScenarioTests
     }
 
     /// <summary>Derrota por el Grue: entrar a las Catacumbas sin luz y hacer cualquier otra cosa que volver.</summary>
-    public static readonly string[] GrueDefeat =
-        { "north 20", "north 20", "north 5", "west 20", "west 4", "south", "west 4", "north 4", "west 7", "north 3", "north 2", "look" };
+    public static readonly string[] GrueDefeat = { "go north", "go west", "go north", "look" };
 
     /// <summary>Derrota por el goblin: intentar pasar dos veces sin derrotarlo.</summary>
-    public static readonly string[] GoblinDefeat = { "north 20", "north 20", "north 4", "east 20", "east" };
+    public static readonly string[] GoblinDefeat = { "go north", "go east", "go east" };
 
     [Fact]
     public void Defeat_by_the_grue_scenario()

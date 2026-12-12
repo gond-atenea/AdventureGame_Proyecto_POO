@@ -8,7 +8,7 @@ public class LeverTests
     private static TestWorld InSideRoom()
     {
         var world = new TestWorld();
-        world.Do("east");
+        world.Do("go east");
         return world;
     }
 
@@ -19,7 +19,8 @@ public class LeverTests
 
         Assert.Null(world.SideRoom.GetExit(Direction.East));
         Assert.DoesNotContain("EAST", world.Do("look").Message.Split("Salidas:")[1]);
-        ActionResult result = world.Do("go east");
+        Assert.False(world.Do("go east").Success);
+        ActionResult result = world.Do("d");
         Assert.False(result.Success);
         Assert.Contains("wall", result.Message); // El pasaje oculto parece una pared.
     }
@@ -30,11 +31,13 @@ public class LeverTests
         TestWorld world = InSideRoom();
 
         Assert.True(world.Do("interact lever").Success);
-        world.DoAll("go east", "go east");
+        world.Do("go east");
         Assert.Same(world.SecretRoom, world.Player.CurrentRoom);
-
-        world.DoAll("go west", "go west");
+        world.Do("go west");
         Assert.Same(world.SideRoom, world.Player.CurrentRoom);
+
+        world.DoAll("d", "d");                 // También caminando por el pasaje.
+        Assert.Same(world.SecretRoom, world.Player.CurrentRoom);
     }
 
     [Fact]

@@ -17,18 +17,27 @@ public sealed class CommandParser
         string verb = words[0];
         string argument = NormalizeArgument(words.Skip(1));
 
-        // Atajo: "NORTH", "N" o "N 5" equivalen a "GO NORTH" / "GO NORTH 5".
-        if (DirectionExtensions.TryParse(verb, out Direction shortcut))
+        // W/A/S/D (con un número opcional): caminar cuadro por cuadro. "D 5" = 5 cuadros a la derecha.
+        if (TryParseWasd(verb, out Direction step))
+            return ParseSteps(step, words.Skip(1).ToArray());
+
+        // "NORTH" por sí solo equivale a "GO NORTH" (pasar a la sala vecina).
+        if (verb.Length > 1 && DirectionExtensions.TryParse(verb, out Direction shortcut))
             return ParseGo(shortcut, words.Skip(1).ToArray());
 
         switch (verb)
         {
             case "GO":
-            case "MOVE":
-            case "WALK":
-                if (words.Length < 2) return Command.Invalid("Go where? Try GO NORTH or GO NORTH 3.");
+                if (words.Length < 2) return Command.Invalid("Go where? Try GO NORTH.");
                 return DirectionExtensions.TryParse(words[1], out Direction direction)
                     ? ParseGo(direction, words.Skip(2).ToArray())
+                    : Command.Invalid($"'{words[1].ToLowerInvariant()}' is not a direction. Use NORTH, SOUTH, EAST or WEST.");
+
+            case "WALK":
+            case "MOVE":
+                if (words.Length < 2) return Command.Invalid("Walk where? Try WALK NORTH 3, or W/A/S/D.");
+                return DirectionExtensions.TryParse(words[1], out Direction walkDirection)
+                    ? ParseSteps(walkDirection, words.Skip(2).ToArray())
                     : Command.Invalid($"'{words[1].ToLowerInvariant()}' is not a direction. Use NORTH, SOUTH, EAST or WEST.");
 
             case "LOOK":
@@ -72,24 +81,47 @@ public sealed class CommandParser
             case "EXIT":
                 return NoArgument(CommandType.Quit, verb, argument);
 
+            case "N":
+            case "E":
+                return Command.Invalid("To change rooms write GO NORTH (or GO EAST...). To walk one square use W/A/S/D.");
+
             default:
                 return Command.Invalid($"I don't know the word '{verb.ToLowerInvariant()}'. Type HELP for a list of commands.");
         }
     }
 
-    /// <summary>Máximo de cuadros que se pueden avanzar con un solo comando.</summary>
+    /// <summary>Máximo de cuadros que se pueden caminar con un solo comando.</summary>
     public const int MaxSteps = 20;
 
-    /// <summary>Lee el número de pasos opcional después de la dirección: "N" = 1 paso, "N 5" = 5 pasos.</summary>
-    private static Command ParseGo(Direction direction, string[] rest)
+    /// <summary>W = arriba (norte), A = izquierda (oeste), S = abajo (sur), D = derecha (este).</summary>
+    private static bool TryParseWasd(string verb, out Direction direction)
+    {
+        switch (verb)
+        {
+            case "W": direction = Direction.North; return true;
+            case "A": direction = Direction.West; return true;
+            case "S": direction = Direction.South; return true;
+            case "D": direction = Direction.East; return true;
+            default: direction = default; return false;
+        }
+    }
+
+    /// <summary>GO no lleva número: siempre pasa a la sala vecina.</summary>
+    private static Command ParseGo(Direction direction, string[] rest) =>
+        rest.Length == 0
+            ? Command.Go(direction)
+            : Command.Invalid("GO takes you to the next room. To walk several squares use W/A/S/D with a number, like D 5.");
+
+    /// <summary>Lee el número de pasos opcional: "D" = 1 cuadro, "D 5" = 5 cuadros.</summary>
+    private static Command ParseSteps(Direction direction, string[] rest)
     {
         if (rest.Length == 0)
-            return Command.Go(direction);
+            return Command.Step(direction);
 
         if (rest.Length == 1 && int.TryParse(rest[0], out int steps) && steps is >= 1 and <= MaxSteps)
-            return Command.Go(direction, steps);
+            return Command.Step(direction, steps);
 
-        return Command.Invalid($"After the direction you can only write a number of steps from 1 to {MaxSteps}, like GO NORTH 3.");
+        return Command.Invalid($"After the direction you can only write a number of steps from 1 to {MaxSteps}, like D 5.");
     }
 
     private static Command WithArgument(CommandType type, string missingMessage, string argument) =>

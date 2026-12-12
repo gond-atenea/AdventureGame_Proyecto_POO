@@ -82,6 +82,22 @@ public sealed class Player
         Position = next;
     }
 
+    /// <summary>
+    /// GO: pasa directamente a otra sala y aparece en <paramref name="arrival"/>, la entrada de esa sala.
+    /// <paramref name="doorway"/> es el cuadro de afuera por el que se entra (para poder volver a pie).
+    /// </summary>
+    public void JumpTo(Room room, Tile arrival, Tile doorway, Room? corridor)
+    {
+        PreviousRoom = CurrentRoom;
+        _trail.Clear();
+        _trail.Add(doorway);
+        CurrentRoom = room;
+        Position = arrival;
+        _visitedRooms.Add(room);
+        if (corridor is not null)
+            _visitedRooms.Add(corridor);
+    }
+
     /// <summary>Objetos, objetos fijos y criaturas al lado del jugador (en cruz) o en su mismo cuadro.</summary>
     public IEnumerable<GameObject> ThingsInReach() => _dungeon.ThingsNear(Position);
 

@@ -17,6 +17,9 @@ public abstract class Creature : GameObject
     /// <summary>¿Se ve en la descripción de la sala? El Grue, por ejemplo, nunca se ve.</summary>
     public virtual bool IsVisible => true;
 
+    /// <summary>El jugador intenta pasar a otra sala con GO por <paramref name="exit"/>.</summary>
+    public virtual ActionResult? ReactToExitAttempt(Exit exit, Player player) => null;
+
     /// <summary>
     /// El jugador intenta pisar el cuadro de esta criatura. null = no reacciona.
     /// Una criatura activa que reacciona impide el paso.

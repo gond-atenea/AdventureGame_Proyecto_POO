@@ -8,9 +8,8 @@ public class CommandParserTests
     [InlineData("go north", Direction.North)]
     [InlineData("GO NORTH", Direction.North)]
     [InlineData("  Go   South ", Direction.South)]
-    [InlineData("move e", Direction.East)]
+    [InlineData("go e", Direction.East)]
     [InlineData("west", Direction.West)]
-    [InlineData("n", Direction.North)]
     public void Go_commands_are_case_insensitive_and_accept_shortcuts(string input, Direction expected)
     {
         Command command = _parser.Parse(input);
@@ -73,27 +72,32 @@ public class CommandParserTests
     }
 
     [Theory]
-    [InlineData("n", Direction.North, 1)]
-    [InlineData("n 5", Direction.North, 5)]
-    [InlineData("GO EAST 3", Direction.East, 3)]
-    [InlineData("west 20", Direction.West, 20)]
-    [InlineData("move south 2", Direction.South, 2)]
-    public void Go_commands_accept_a_number_of_steps(string input, Direction direction, int steps)
+    [InlineData("w", Direction.North, 1)]
+    [InlineData("a", Direction.West, 1)]
+    [InlineData("s", Direction.South, 1)]
+    [InlineData("d", Direction.East, 1)]
+    [InlineData("D 5", Direction.East, 5)]
+    [InlineData("w 20", Direction.North, 20)]
+    [InlineData("walk south 2", Direction.South, 2)]
+    [InlineData("move west 3", Direction.West, 3)]
+    public void Wasd_commands_walk_a_number_of_squares(string input, Direction direction, int steps)
     {
         Command command = _parser.Parse(input);
 
-        Assert.Equal(CommandType.Go, command.Type);
+        Assert.Equal(CommandType.Step, command.Type);
         Assert.Equal(direction, command.Direction);
         Assert.Equal(steps, command.Steps);
     }
 
     [Theory]
-    [InlineData("n 0")]
-    [InlineData("n 21")]
-    [InlineData("go east -2")]
-    [InlineData("go east many")]
-    [InlineData("n 2 3")]
-    public void Invalid_step_counts_are_rejected(string input)
+    [InlineData("d 0")]
+    [InlineData("d 21")]
+    [InlineData("a -2")]
+    [InlineData("s many")]
+    [InlineData("w 2 3")]
+    [InlineData("go north 3")]   // GO siempre pasa a la sala vecina: no lleva número.
+    [InlineData("n")]            // Las letras solas son W/A/S/D; N no es un comando.
+    public void Invalid_movement_commands_are_rejected(string input)
     {
         Assert.False(_parser.Parse(input).IsValid);
     }

@@ -11,10 +11,10 @@ public sealed class Command
     /// <summary>Objeto mencionado ("lamp", "iron key"). Vacío si el comando no lleva objeto.</summary>
     public string Argument { get; }
 
-    /// <summary>Solo tiene sentido cuando Type == Go.</summary>
+    /// <summary>Solo tiene sentido cuando Type es Go o Step.</summary>
     public Direction Direction { get; }
 
-    /// <summary>Cuántos cuadros avanzar (GO NORTH 5). Solo tiene sentido cuando Type == Go.</summary>
+    /// <summary>Cuántos cuadros caminar (D 5). Solo tiene sentido cuando Type == Step.</summary>
     public int Steps { get; }
 
     /// <summary>Explica por qué el comando es inválido. Vacío si es válido.</summary>
@@ -34,8 +34,13 @@ public sealed class Command
     public static Command Create(CommandType type, string argument = "") =>
         new(type, argument, default, 0, string.Empty);
 
-    public static Command Go(Direction direction, int steps = 1) =>
-        new(CommandType.Go, direction.ToText(), direction, steps, string.Empty);
+    /// <summary>GO NORTH: pasar a la sala vecina por la salida de esa dirección.</summary>
+    public static Command Go(Direction direction) =>
+        new(CommandType.Go, direction.ToText(), direction, 1, string.Empty);
+
+    /// <summary>W/A/S/D: caminar uno o varios cuadros.</summary>
+    public static Command Step(Direction direction, int steps = 1) =>
+        new(CommandType.Step, direction.ToText(), direction, steps, string.Empty);
 
     public static Command Invalid(string errorMessage) =>
         new(CommandType.Unknown, string.Empty, default, 0, errorMessage);

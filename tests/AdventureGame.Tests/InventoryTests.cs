@@ -26,7 +26,7 @@ public class InventoryTests
         world.Hall.AddItem(sword);
         world.Do("take sword");
 
-        world.Do("east");
+        world.Do("go east");
         ActionResult result = world.Do("drop sword");
 
         Assert.True(result.Success);
@@ -130,8 +130,8 @@ public class InventoryTests
     {
         (Game game, Weapon sword) = EntranceWithSwordAt(-4, -2);
 
-        game.ProcessCommand("west 4");
-        game.ProcessCommand("north");          // Queda justo al sur de la espada.
+        game.ProcessCommand("a 4");
+        game.ProcessCommand("w");              // Queda justo al sur de la espada.
 
         Assert.True(game.ProcessCommand("take sword").Success);
         Assert.True(game.Player.Inventory.Contains(sword));
@@ -178,7 +178,7 @@ public class InventoryTests
         var world = new TestWorld();
         var sword = new Weapon();
         world.Hall.AddItem(sword);
-        world.DoAll("take sword", "east", "drop sword");
+        world.DoAll("take sword", "d", "drop sword");
 
         Assert.Equal(new Tile(3, 2), sword.Position);
     }

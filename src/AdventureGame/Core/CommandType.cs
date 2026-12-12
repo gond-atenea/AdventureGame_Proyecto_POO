@@ -4,7 +4,8 @@ namespace AdventureGame;
 public enum CommandType
 {
     Unknown,
-    Go,
+    Go,      // GO NORTH: pasar a la sala vecina por esa salida.
+    Step,    // W/A/S/D: caminar cuadro por cuadro.
     Look,
     Take,
     Drop,

@@ -15,11 +15,18 @@ public sealed class Goblin : Creature
         _guardedExit = guardedExit;
     }
 
+    /// <summary>GO por la salida que protege (AGB-FR-020).</summary>
+    public override ActionResult? ReactToExitAttempt(Exit exit, Player player) =>
+        exit == _guardedExit ? Block(player) : null;
+
     /// <summary>
-    /// El goblin está parado en la entrada de la salida que protege: intentar pisar su cuadro es
-    /// intentar usar esa salida (AGB-FR-020).
+    /// El goblin está parado en la entrada de la salida que protege: intentar pisar su cuadro
+    /// caminando con W/A/S/D también es intentar usar esa salida.
     /// </summary>
-    public override ActionResult? ReactToApproach(Player player)
+    public override ActionResult? ReactToApproach(Player player) => Block(player);
+
+    /// <summary>Sano: queda herido y no pasa. Ya herido: derrota.</summary>
+    private ActionResult? Block(Player player)
     {
         if (!IsActive)
             return null;

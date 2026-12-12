@@ -111,6 +111,28 @@ public sealed class Dungeon
         _rooms.Where(room => corridor.Tiles.Any(t =>
             Enum.GetValues<Direction>().Any(d => room.ContainsTile(t.Step(d)))));
 
+    /// <summary>El pasillo que une dos salas (null si están pegadas, sin pasillo).</summary>
+    public Room? CorridorBetween(Room a, Room b) =>
+        _corridors.FirstOrDefault(c => RoomsTouching(c).Contains(a) && RoomsTouching(c).Contains(b));
+
+    /// <summary>
+    /// Cuadro donde aparece el jugador al pasar con GO de <paramref name="from"/> a <paramref name="to"/>:
+    /// el cuadro de piso de la sala destino que está junto al pasillo que las une.
+    /// </summary>
+    public Tile ArrivalTile(Room from, Room to)
+    {
+        IEnumerable<Tile> doorway = (CorridorBetween(from, to) ?? from).Tiles;
+        foreach (Tile tile in doorway)
+        foreach (Direction direction in Enum.GetValues<Direction>())
+        {
+            Tile inside = tile.Step(direction);
+            if (to.ContainsTile(inside) && TileMap.IsWalkable(inside))
+                return inside;
+        }
+
+        return to.Tiles.First(t => TileMap.IsWalkable(t));
+    }
+
     /// <summary>Todo lo que hay en el suelo del calabozo, con la sala o pasillo donde está.</summary>
     public IEnumerable<(Room Room, GameObject Thing)> Things() =>
         AllAreas.SelectMany(area =>
