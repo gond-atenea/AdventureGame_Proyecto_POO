@@ -127,22 +127,29 @@ siempre de forma que el juego se pueda ganar. **La lámpara siempre aparece en u
 
 ## 4. Escenario de demostración (video demo)
 
+Este recorrido cubre los 15 pasos del *Baseline Demonstration Scenario* del GDD (sección 9).
 Ejecuta `dotnet run --project src/AdventureGame -- --seed 6`, presiona Enter después de la historia
-y escribe, en orden:
+y escribe los comandos en este orden:
 
-```
-look                 dance               go north            take sword
-go west              take lamp           inventory           go north      (oscuro)
-go south   (seguro)  go north            use lamp  (seguro)  look
-take potion          drop lamp           look  (sigue iluminada)            take lamp
-go south             go east             go east   (goblin te hiere)        use potion
-use sword            go east             take iron key       use key  (rechazado)
-go west              go north  (cerrada) open door           go north
-take golden key      go north  (oculto)  interact lever      map  (BONO)
-go north             take treasure  (aún en el cofre)        open chest    take treasure  -> VICTORIA
-```
+| Paso del GDD | Comandos |
+|---|---|
+| 1. Iniciar el juego | (la partida empieza en la Entrada) `look` |
+| 3. Movimiento inválido | `go west` |
+| 2. Moverse por varias salas | `go east`, `go west`, `go north`, `go west` |
+| 4. Sala oscura sin luz y volver por donde entraste | `go north` (advertencia de oscuridad), `go south` |
+| 5. Lámpara: tomar, encender, explorar, apagar y volver a encender | `take lamp`, `use lamp`, `go north`, `look`, `use lamp`, `use lamp` |
+| 6. Tomar, ver y soltar objetos | `take potion`, `inventory`, `go south`, `drop potion`, `look`, `take potion` |
+| 7. El goblin te hiere | `go east`, `take sword`, `go east` |
+| 8. La poción te cura | `use potion` |
+| 9. Derrotar al goblin y pasar | `use sword`, `go east`, `take iron key`, `go west`, `go north` (puerta cerrada), `open door`, `go north` |
+| 10. La palanca abre el pasaje | `go north` (no hay pasaje), `interact lever`, `map` (bono) |
+| 11. Intentar abrir el cofre sin la llave | `go north`, `take treasure` (sigue en el cofre), `open chest` |
+| 12. Conseguir la llave | `go south`, `take golden key`, `go north` |
+| 13. Abrir el cofre | `open chest` |
+| 14. `TAKE TREASURE` y ganar | `take treasure` |
+| 15. Salir en otra partida | vuelve a ejecutar el juego y escribe `quit` |
 
-Derrotas para mostrar en otra partida con la misma semilla:
+Derrotas que también puedes mostrar (con la misma semilla):
 
 - **Grue:** `go north`, `go west`, `go north` (sin lámpara), `take potion`.
 - **Goblin:** `go north`, `go east`, `go east`.
@@ -212,3 +219,9 @@ Ejemplos buenos para el video del código:
    de *acción reconocida que no puede completarse* (paso 3, despierta al Grue). Pruebas: `DarknessRuleTests`.
 3. **Consistencia de interfaces:** cada interfaz declara exactamente las operaciones que implementan sus
    clases (`IOpenable` = `Open` + `IsOpen`, etc.). Pruebas: `OopDesignTests`.
+
+> **Nota sobre el GDD v2026.10.14.** Los puntos 1 y 2 siguen la retroalimentación del profesor, que en
+> esto difiere del texto del GDD: según AGB-FR-007, la lámpara solo ilumina mientras el jugador la lleva,
+> y según AGB-FR-006, los *invalid targets* no despiertan al Grue. Las dos diferencias están señaladas
+> con ⚠️ en `RTM.MD`. El escenario de demostración (sección 4) no depende de ellas: es válido con
+> cualquiera de las dos reglas.

@@ -1,52 +1,75 @@
 namespace AdventureGame.Tests;
 
 /// <summary>
-/// Escenario de demostración (el mismo que se muestra en el video demo, ver README.MD).
-/// Usa la semilla 6:  lamp = Sala del Pozo, sword = Gran Salón, potion = Catacumbas (oscura),
-///                    iron key = Cripta (oscura, detrás del goblin), golden key = Biblioteca.
+/// Escenario de demostración de referencia del GDD (sección 9, pasos 1 a 15), el mismo del video demo
+/// (ver README.MD). Usa la semilla 6:
+///   lamp = Sala del Pozo, sword = Gran Salón, potion = Catacumbas (oscura),
+///   iron key = Cripta (oscura, detrás del goblin), golden key = Biblioteca.
+/// El recorrido evita soltar la lámpara a oscuras y los objetivos inválidos a oscuras, así que es válido
+/// tanto con la regla de la lámpara del GDD como con la de la retroalimentación del profesor.
 /// </summary>
 public class BaselineScenarioTests
 {
     public const int DemoSeed = 6;
 
-    /// <summary>Comandos del escenario y una parte del texto esperado en cada respuesta.</summary>
+    /// <summary>Comandos del escenario, texto esperado en cada respuesta y paso del GDD que demuestra.</summary>
     public static readonly (string Command, string Expect)[] WinningScenario =
     {
+        // 1. Iniciar el juego (la partida ya empezó en la Entrada).
         ("look", "Entrada"),
-        ("dance", "don't know"),                 // Comando inválido.
+        // 3. Movimiento inválido.
+        ("go west", "can't go west"),
+        // 2. Moverse por varias salas.
+        ("go east", "Armería"),
+        ("go west", "Entrada"),
         ("go north", "Gran Salón"),
-        ("take sword", "Taken: sword"),
         ("go west", "Sala del Pozo"),
-        ("take lamp", "Taken: lamp"),
-        ("inventory", "lámpara de latón, apagada"),
-        ("go north", "completamente oscuro"),    // Catacumbas: oscura, lámpara apagada.
-        ("go south", "Sala del Pozo"),           // Volver atrás es seguro.
+        // 4. Entrar a una sala oscura sin luz, recibir la advertencia y volver por donde entraste.
         ("go north", "completamente oscuro"),
-        ("use lamp", "switch the lamp on"),      // Encender la lámpara que llevo es seguro.
-        ("look", "Catacumbas"),
-        ("take potion", "Taken: potion"),
-        ("drop lamp", "Dropped: lamp"),
-        ("look", "lámpara de latón, encendida"), // La lámpara en el suelo SIGUE iluminando.
-        ("take lamp", "Taken: lamp"),
         ("go south", "Sala del Pozo"),
+        // 5. Tomar la lámpara, encenderla, explorar la sala oscura, apagarla y volver a encenderla.
+        ("take lamp", "Taken: lamp"),
+        ("use lamp", "switch the lamp on"),
+        ("go north", "Catacumbas"),
+        ("look", "poción curativa"),
+        ("use lamp", "switch the lamp off"),
+        ("use lamp", "switch the lamp on"),      // Seguro: es la lámpara que llevas.
+        // 6. Tomar, ver y soltar objetos del inventario.
+        ("take potion", "Taken: potion"),
+        ("inventory", "POTION"),
+        ("go south", "Sala del Pozo"),
+        ("drop potion", "Dropped: potion"),
+        ("look", "poción curativa"),
+        ("take potion", "Taken: potion"),
+        // 7. Encontrar al goblin al intentar su salida y quedar herido.
         ("go east", "Gran Salón"),
-        ("go east", "WOUNDED"),                  // El goblin hiere al jugador sano.
+        ("take sword", "Taken: sword"),
+        ("go east", "WOUNDED"),
+        // 8. Usar la poción para volver a estar sano.
         ("use potion", "wounds close"),
-        ("use sword", "cowers"),                 // El goblin queda inactivo.
+        // 9. Usar el arma contra el goblin y pasar por su salida.
+        ("use sword", "cowers"),
         ("go east", "Cripta"),
         ("take iron key", "Taken: iron key"),
-        ("use key", "can't use"),                // Las llaves no son IUsable.
         ("go west", "Gran Salón"),
-        ("go north", "closed"),                  // Puerta cerrada con llave.
+        ("go north", "closed"),                  // La puerta de hierro bloquea el paso.
         ("open door", "unlock the iron door"),
         ("go north", "Biblioteca"),
-        ("take golden key", "Taken: golden key"),
-        ("go north", "can't go north"),          // Pasaje todavía oculto.
+        // 10. Interactuar con la palanca para abrir el pasaje.
+        ("go north", "can't go north"),          // Todavía no hay pasaje.
         ("interact lever", "hidden passage"),
-        ("map", "Sala: Biblioteca"),              // BONO.
+        ("map", "Sala: Biblioteca"),             // BONO: mapa completo.
+        // 11. Intentar abrir el cofre sin la llave.
         ("go north", "Cámara del Tesoro"),
-        ("take treasure", "no treasure here"),   // Sigue dentro del cofre.
+        ("take treasure", "no treasure here"),   // El tesoro sigue dentro del cofre.
+        ("open chest", "locked"),
+        // 12. Conseguir la llave compatible.
+        ("go south", "Biblioteca"),
+        ("take golden key", "Taken: golden key"),
+        ("go north", "Cámara del Tesoro"),
+        // 13. Abrir el cofre.
         ("open chest", "unlock the chest"),
+        // 14. TAKE TREASURE para ganar.
         ("take treasure", "gather up the treasure"),
     };
 
@@ -76,6 +99,19 @@ public class BaselineScenarioTests
 
         Assert.Equal(GameState.Won, game.State);
         Assert.Contains("VICTORIA", game.EndMessage);
+    }
+
+    [Fact]
+    public void Quit_in_a_separate_run()
+    {
+        // 15. Salir del juego normalmente en una partida aparte.
+        var game = new Game(Dungeon.CreateBaseDungeon(DemoSeed));
+
+        ActionResult result = game.ProcessCommand("quit");
+
+        Assert.True(result.Success);
+        Assert.Equal(GameState.Quit, game.State);
+        Assert.True(game.Player.IsAlive);
     }
 
     [Fact]
