@@ -1,8 +1,9 @@
 namespace AdventureGame;
 
 /// <summary>
-/// Goblin: protege una salida. Si el jugador sano intenta cruzarla, queda herido y no pasa.
-/// Si el jugador ya está herido, el goblin lo derrota. Usar un arma lo deja inactivo.
+/// Goblin: se para en la entrada de una salida y la protege. Si el jugador sano intenta pasar
+/// (pisar su cuadro), queda herido y no pasa. Si el jugador ya está herido, el goblin lo derrota.
+/// Usar el arma estando a su lado (en cruz) lo deja inactivo: ya no bloquea ni hace daño.
 /// </summary>
 public sealed class Goblin : Creature
 {
@@ -14,9 +15,13 @@ public sealed class Goblin : Creature
         _guardedExit = guardedExit;
     }
 
-    public override ActionResult? ReactToExitAttempt(Exit exit, Player player)
+    /// <summary>
+    /// El goblin está parado en la entrada de la salida que protege: intentar pisar su cuadro es
+    /// intentar usar esa salida (AGB-FR-020).
+    /// </summary>
+    public override ActionResult? ReactToApproach(Player player)
     {
-        if (!IsActive || exit != _guardedExit)
+        if (!IsActive)
             return null;
 
         if (player.Condition == HealthState.Healthy)

@@ -42,7 +42,7 @@ public class DungeonGenerationTests
     public void Same_seed_produces_the_same_placement()
     {
         string Layout(int seed) => string.Join("|", Dungeon.CreateBaseDungeon(seed).Rooms
-            .Select(r => r.Name + ":" + string.Join(",", r.Items.Select(i => i.Name))));
+            .Select(r => r.Name + ":" + string.Join(",", r.Items.Select(i => i.Name + i.Position))));
 
         Assert.Equal(Layout(42), Layout(42));
     }
@@ -89,6 +89,23 @@ public class DungeonGenerationTests
         {
             Exit back = exit.Destination.AllExits.Single(e => e.Direction == exit.Direction.Opposite());
             Assert.Same(room, back.Destination);
+        }
+    }
+
+    [Fact]
+    public void Items_are_placed_on_free_floor_squares_inside_their_room()
+    {
+        foreach (int seed in Seeds)
+        {
+            Dungeon dungeon = Dungeon.CreateBaseDungeon(seed);
+            foreach (Room room in dungeon.Rooms)
+            foreach (Item item in room.Items)
+            {
+                Tile tile = item.Position!.Value;
+                Assert.True(room.ContainsTile(tile), $"Seed {seed}: {item.Name} outside {room.Name}");
+                Assert.Equal(TileMap.Floor, dungeon.TileMap[tile]);
+                Assert.Equal(1, dungeon.Things().Count(t => t.Thing.Position == tile));
+            }
         }
     }
 

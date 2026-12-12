@@ -17,19 +17,19 @@ public sealed class CommandParser
         string verb = words[0];
         string argument = NormalizeArgument(words.Skip(1));
 
-        // Atajo: "NORTH" o "N" por sí solo equivale a "GO NORTH".
-        if (words.Length == 1 && DirectionExtensions.TryParse(verb, out Direction shortcut))
-            return Command.Go(shortcut);
+        // Atajo: "NORTH", "N" o "N 5" equivalen a "GO NORTH" / "GO NORTH 5".
+        if (DirectionExtensions.TryParse(verb, out Direction shortcut))
+            return ParseGo(shortcut, words.Skip(1).ToArray());
 
         switch (verb)
         {
             case "GO":
             case "MOVE":
             case "WALK":
-                if (argument.Length == 0) return Command.Invalid("Go where? Try GO NORTH.");
-                return DirectionExtensions.TryParse(argument, out Direction direction)
-                    ? Command.Go(direction)
-                    : Command.Invalid($"'{argument.ToLowerInvariant()}' is not a direction. Use NORTH, SOUTH, EAST or WEST.");
+                if (words.Length < 2) return Command.Invalid("Go where? Try GO NORTH or GO NORTH 3.");
+                return DirectionExtensions.TryParse(words[1], out Direction direction)
+                    ? ParseGo(direction, words.Skip(2).ToArray())
+                    : Command.Invalid($"'{words[1].ToLowerInvariant()}' is not a direction. Use NORTH, SOUTH, EAST or WEST.");
 
             case "LOOK":
             case "L":
@@ -75,6 +75,21 @@ public sealed class CommandParser
             default:
                 return Command.Invalid($"I don't know the word '{verb.ToLowerInvariant()}'. Type HELP for a list of commands.");
         }
+    }
+
+    /// <summary>Máximo de cuadros que se pueden avanzar con un solo comando.</summary>
+    public const int MaxSteps = 20;
+
+    /// <summary>Lee el número de pasos opcional después de la dirección: "N" = 1 paso, "N 5" = 5 pasos.</summary>
+    private static Command ParseGo(Direction direction, string[] rest)
+    {
+        if (rest.Length == 0)
+            return Command.Go(direction);
+
+        if (rest.Length == 1 && int.TryParse(rest[0], out int steps) && steps is >= 1 and <= MaxSteps)
+            return Command.Go(direction, steps);
+
+        return Command.Invalid($"After the direction you can only write a number of steps from 1 to {MaxSteps}, like GO NORTH 3.");
     }
 
     private static Command WithArgument(CommandType type, string missingMessage, string argument) =>

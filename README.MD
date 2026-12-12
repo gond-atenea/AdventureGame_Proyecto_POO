@@ -36,7 +36,7 @@ dotnet run --project src/AdventureGame
 Para jugar siempre el mismo calabozo (útil para el video demo), pasa una semilla:
 
 ```bash
-dotnet run --project src/AdventureGame -- --seed 6
+dotnet run --project src/AdventureGame -- --seed 367
 ```
 
 Sin `--seed`, los objetos se colocan al azar y el juego muestra la semilla usada al inicio.
@@ -45,9 +45,10 @@ Sin `--seed`, los objetos se colocan al azar y el juego muestra la semilla usada
 
 | Comando | Qué hace |
 |---|---|
-| `GO NORTH` / `N`, `S`, `E`, `W` | Moverse por una salida |
-| `LOOK` | Describir la sala |
-| `TAKE <objeto>` / `DROP <objeto>` | Recoger / soltar |
+| `GO NORTH` / `N`, `S`, `E`, `W` | Avanzar **1 cuadro** en esa dirección |
+| `GO NORTH 5` / `N 5` | Avanzar hasta 5 cuadros (máximo 20). Se detiene antes al chocar con algo o al entrar a otra sala o pasillo |
+| `LOOK` | Describir la sala y lo que tienes al alcance |
+| `TAKE <objeto>` / `DROP <objeto>` | Recoger un objeto que está **al lado** / soltarlo en tu cuadro |
 | `USE <objeto>` | Usar la lámpara, la poción o la espada |
 | `OPEN <cosa>` | Abrir puertas y cofres (las llaves se usan solas) |
 | `INTERACT <cosa>` (o `PULL`) | Accionar la palanca |
@@ -56,6 +57,13 @@ Sin `--seed`, los objetos se colocan al azar y el juego muestra la semilla usada
 | `HELP` / `QUIT` | Ayuda / salir |
 
 Los comandos no distinguen mayúsculas de minúsculas.
+
+**Movimiento cuadro por cuadro.** El jugador (`PL` en el mapa) camina por el plano. Para recoger un objeto,
+abrir una puerta o el cofre, accionar la palanca o atacar a un goblin con la espada tienes que estar
+**al lado, en cruz**: en el cuadro de arriba, abajo, izquierda o derecha (o encima del objeto). Las
+diagonales no cuentan. Después de cada movimiento el juego avisa qué quedó a tu alcance.
+
+Solo bloquean el paso las paredes, la puerta cerrada y los goblins activos.
 
 ### El mapa
 
@@ -72,7 +80,8 @@ El calabozo está dibujado en el plano `src/AdventureGame/Data/dungeon-map.txt`
 | `<>` | entrada/salida del calabozo |
 | `LA` `SW` `PO` `KE` `CH` `$$` `LV` `GO` | lámpara, espada, poción, llave, cofre, tesoro, palanca, goblin (`go` = derrotado) |
 
-- **Cada vez que cambias de sala** aparece una **ventana** del mapa centrada en ti (31 × 15 cuadros).
+- **Cada vez que te mueves** aparece una **ventana** del mapa centrada en ti (31 × 15 cuadros).
+- Cada objeto, goblin y la puerta se dibujan en su **cuadro real**, igual que tú (`PL`).
 - **`MAP`** muestra **el plano completo** del calabozo (144 columnas × 48 filas: maximiza la consola).
   Se ven todas las paredes y pisos, pero los objetos y criaturas solo en salas que ya viste con luz,
   y el pasaje secreto parece pared hasta que accionas la palanca.
@@ -81,46 +90,54 @@ El calabozo está dibujado en el plano `src/AdventureGame/Data/dungeon-map.txt`
   la palanca y el Grue nunca aparece.
 
 ```
-Sala: Gran Salón   Salud: Sano   Llevas: LA
+Sala: Gran Salón   Salud: Sano   Llevas: nada
+                              []  []
+                              []::[]                       <- puerta de hierro cerrada
           [][][][][][][][][][][]  [][][][][][][][][][]
           []                                        []
+          []                                        []
           []      []      []        []      []      [][][][][]
-[][][][][][]                                        [][]
-[]                        SW  PL  GO                [][]  [][]
-    [][][][]                                              []
-          []      []      []        []      []      []
-          [][][][][][][][][][]  [][][][][][][][][][][]
+[][][][][][]                  SW                    [][]
+[]                            PL                    [][]  [][]   <- tú, al lado de la espada
+    [][][][]                                      GO      []     <- goblin 1
 ```
 
 ### El calabozo
 
-Las salas forman una cuadrícula fija; los objetos recogibles se colocan **al azar** en cada partida,
-siempre de forma que el juego se pueda ganar. **La lámpara siempre aparece en una sala iluminada.**
+Las salas y los pasillos salen del plano `Data/dungeon-map.txt`; los objetos recogibles se colocan
+**al azar** (sala y cuadro), siempre de forma que el juego se pueda ganar. **La lámpara siempre aparece
+en una sala iluminada.**
 
 ```
                         [Cámara del Tesoro]*        * = sala oscura (hay un Grue)
-                                |  pasaje oculto (palanca de la Biblioteca)
+                                |  pasaje secreto (palanca) - goblin 2 en su entrada
    [Catacumbas]*           [Biblioteca]
         |                       |  puerta de hierro (llave de hierro)
    [Sala del Pozo] ------ [Gran Salón] ------ [Cripta]*
-                                |        goblin protege el paso al este
+                                |        goblin 1 en la entrada del pasillo
                            [Entrada] -------- [Armería]
 ```
 
-| Objeto | Dónde puede aparecer |
+| Cosa | Dónde está |
 |---|---|
-| Lámpara | Entrada, Armería, Gran Salón, Sala del Pozo (solo salas iluminadas) |
-| Espada, poción | Cualquier sala antes del goblin y la puerta |
-| Llave de hierro (puerta) | Antes de la puerta (puede estar en la Cripta, detrás del goblin) |
-| Llave dorada (cofre) | Cualquier sala menos la Cámara del Tesoro |
+| Lámpara | Al azar en Entrada, Armería, Gran Salón o Sala del Pozo (solo salas iluminadas) |
+| Espada | Al azar en una sala **antes de cualquier goblin** (nunca en la Cripta, la Biblioteca ni la Cámara del Tesoro) |
+| Poción | Al azar en una sala antes del primer goblin |
+| Llave de hierro (puerta) | Al azar antes de la puerta (puede estar en la Cripta, detrás del goblin 1) |
+| Llave dorada (cofre) | Al azar en cualquier sala menos la Cámara del Tesoro |
+| Goblin 1 | Fijo: en el Gran Salón, en la entrada del pasillo a la Cripta |
+| Goblin 2 | Fijo: en la Biblioteca, en la entrada del pasaje secreto (detrás de la puerta de hierro) |
 | Palanca / cofre | Fijos: Biblioteca / Cámara del Tesoro |
+
+Antes de tener la espada solo puedes encontrarte con el goblin 1: el goblin 2 está detrás de la puerta de hierro.
 
 ### Reglas de oscuridad
 
-1. Un **comando inválido** (mal escrito: `dance`, `go up`, `take`) se rechaza y no tiene consecuencias.
+1. Un **comando inválido** (mal escrito: `dance`, `go up`, `take`, `n 99`) se rechaza y no tiene consecuencias.
 2. En una sala oscura sin luz, una **acción válida** es peligrosa **aunque no se pueda completar**
-   (`TAKE SWORD` sin espada, `GO WEST` sin salida): el Grue devora al jugador.
-3. Solo son seguras: volver a la sala anterior, `USE LAMP` con la lámpara que llevas, `HELP` y `QUIT`.
+   (`TAKE SWORD` sin espada, caminar contra una pared): el Grue devora al jugador.
+3. Solo son seguras: **volver por el mismo camino por el que entraste**, cuadro por cuadro, hasta salir;
+   `USE LAMP` con la lámpara que llevas; `HELP` y `QUIT`.
 4. Una lámpara encendida ilumina la sala donde está, **en el inventario o en el suelo**.
 5. La regla se comprueba al inicio de cada comando: apagar la lámpara en la oscuridad se completa
    normalmente y el peligro empieza con el siguiente comando.
@@ -128,31 +145,39 @@ siempre de forma que el juego se pueda ganar. **La lámpara siempre aparece en u
 ## 4. Escenario de demostración (video demo)
 
 Este recorrido cubre los 15 pasos del *Baseline Demonstration Scenario* del GDD (sección 9).
-Ejecuta `dotnet run --project src/AdventureGame -- --seed 6`, presiona Enter después de la historia
-y escribe los comandos en este orden:
+Ejecuta `dotnet run --project src/AdventureGame -- --seed 367`, presiona Enter después de la historia
+y escribe los comandos en este orden (82 comandos; con la semilla 367 la lámpara y la poción están en
+la Armería, la espada en el Gran Salón, la llave de hierro en la Cripta y la llave dorada en la Biblioteca):
 
 | Paso del GDD | Comandos |
 |---|---|
-| 1. Iniciar el juego | (la partida empieza en la Entrada) `look` |
-| 3. Movimiento inválido | `go west` |
-| 2. Moverse por varias salas | `go east`, `go west`, `go north`, `go west` |
-| 4. Sala oscura sin luz y volver por donde entraste | `go north` (advertencia de oscuridad), `go south` |
-| 5. Lámpara: tomar, encender, explorar, apagar y volver a encender | `take lamp`, `use lamp`, `go north`, `look`, `use lamp`, `use lamp` |
-| 6. Tomar, ver y soltar objetos | `take potion`, `inventory`, `go south`, `drop potion`, `look`, `take potion` |
-| 7. El goblin te hiere | `go east`, `take sword`, `go east` |
+| 1. Iniciar el juego | `look` |
+| 3. Movimiento inválido | `west 6`, `west` (pared) |
+| 2. Moverse por varias salas | `north`, `east 20`, `east 20` (Armería), `east 13`, `north` |
+| 6. Tomar, ver y soltar objetos | `take lamp`, `take potion`, `inventory`, `drop potion`, `look`, `take potion` |
+| (camino al Gran Salón) | `south`, `west 20`, `west 17`, `west 7`, `north 12`, `north 8`, `north 5`, `take sword` |
+| 7. El goblin te hiere | `east 10`, `south` (intentas pasar por su cuadro) |
 | 8. La poción te cura | `use potion` |
-| 9. Derrotar al goblin y pasar | `use sword`, `go east`, `take iron key`, `go west`, `go north` (puerta cerrada), `open door`, `go north` |
-| 10. La palanca abre el pasaje | `go north` (no hay pasaje), `interact lever`, `map` (bono) |
-| 11. Intentar abrir el cofre sin la llave | `go north`, `take treasure` (sigue en el cofre), `open chest` |
-| 12. Conseguir la llave | `go south`, `take golden key`, `go north` |
-| 13. Abrir el cofre | `open chest` |
+| 9. Derrotar al goblin y pasar | `use sword`, `south`, `east 3`, `east 2`, `north 2`, `east 3` |
+| 4. Sala oscura sin luz y volver | `east` (Cripta: advertencia de oscuridad), `west` (vuelves por donde entraste) |
+| 5. Lámpara: encender, explorar, apagar y volver a encender | `use lamp`, `east`, `look`, `use lamp`, `use lamp`, `south`, `take iron key` |
+| (puerta de hierro) | `north`, `west 4`, `west 3`, `south 2`, `west 12`, `west 9`, `north 6`, `north` (cerrada), `open door`, `north 3` |
+| 10. La palanca abre el pasaje | `east 7`, `north 6`, `interact lever`, `map` (bono: plano completo) |
+| (goblin 2) | `west 10`, `use sword`, `north 4`, `north 2`, `east 5`, `north 3` |
+| 11. Intentar abrir el cofre sin la llave | `north 4`, `west 2`, `take treasure` (sigue en el cofre), `open chest` |
+| 12. Conseguir la llave | `east 2`, `south 7`, `south 2`, `west 5`, `south 6`, `south 4`, `east 6`, `take golden key` |
+| 13. Abrir el cofre | `west 6`, `north 7`, `north 2`, `east 5`, `north 3`, `north 4`, `west 2`, `open chest` |
 | 14. `TAKE TREASURE` y ganar | `take treasure` |
 | 15. Salir en otra partida | vuelve a ejecutar el juego y escribe `quit` |
 
+El GDD pide estos pasos "como mínimo" y en conjunto; aquí el 4, el 5 y el 6 se muestran en otro orden
+para no recorrer dos veces la mazmorra.
+
 Derrotas que también puedes mostrar (con la misma semilla):
 
-- **Grue:** `go north`, `go west`, `go north` (sin lámpara), `take potion`.
-- **Goblin:** `go north`, `go east`, `go east`.
+- **Grue:** `north 20`, `north 20`, `north 5`, `west 20`, `west 4`, `south`, `west 4`, `north 4`,
+  `west 7`, `north 3`, `north 2` (Catacumbas, sin luz) y `look`.
+- **Goblin:** `north 20`, `north 20`, `north 4`, `east 20` (herido) y `east` (derrota).
 
 Este mismo escenario está automatizado en `tests/AdventureGame.Tests/BaselineScenarioTests.cs`.
 
@@ -171,8 +196,8 @@ src/AdventureGame/
   Creatures/              Goblin, Grue
   Characters/             Player, Inventory, HealthState
   Data/dungeon-map.txt    Plano del calabozo (0 piso, 1 pared, 2 entrada), incluido en el programa
-  World/                  Room, Exit, Dungeon, DungeonFactory, TileMap, TileMapRenderer (bono: mapa),
-                          DungeonMap (mapa simple para calabozos sin plano)
+  World/                  Room (salas y pasillos), Exit, Dungeon, DungeonFactory, TileMap (Tile, TileRect),
+                          TileMapRenderer (bono: mapa)
 tests/AdventureGame.Tests/  Pruebas xUnit (una clase por área del juego)
 RTM.MD                    Matriz de trazabilidad de requisitos
 .github/workflows/        Compilación y pruebas automáticas en GitHub Actions
@@ -182,11 +207,11 @@ RTM.MD                    Matriz de trazabilidad de requisitos
 
 | Concepto | Dónde verlo |
 |---|---|
-| Encapsulación | `Player` (setters privados; se cambia solo con `MoveTo`, `Wound`, `Heal`, `Die`), `Inventory`, `Room` (listas privadas, solo lectura hacia afuera) |
+| Encapsulación | `Player` (setters privados; se cambia solo con `StepTo`, `Wound`, `Heal`, `Die`, `TakeItem`), `Inventory`, `Room` (listas privadas, solo lectura hacia afuera), `GameObject.Position` (solo el juego la cambia) |
 | Herencia | `GameObject` → `Item` → `Lamp`, `Key`, `Potion`, `Weapon`, `Treasure`; `InteractiveObject` → `LockableObject` → `Door`, `TreasureChest`; `Creature` → `Goblin`, `Grue` |
 | Clases abstractas | `GameObject.Describe()` abstracto; `LockableObject.Open()` es un método plantilla que llama al abstracto `OnOpened()` |
 | Interfaces | `IUsable` (Lamp, Potion, Weapon), `IOpenable` (LockableObject), `IInteractable` (Lever), `ILightSource` (Lamp) |
-| Polimorfismo | `GameObject.MapTile` / `MapSymbol` (cada clase elige cómo se ve en el mapa; el Goblin cambia de `GO` a `go` al ser derrotado), `Game.HandleGo` y `Game.ApplyDarknessDanger` recorren `Creature` sin saber su tipo; `Weapon.Use` llama a `ReactToWeapon`; `Game.HandleUse` llama a `IUsable.Use` sin saber si es lámpara, poción o espada |
+| Polimorfismo | `GameObject.MapTile` / `MapSymbol` (cada clase elige cómo se ve en el mapa; el Goblin cambia de `GO` a `go` al ser derrotado), `Game.HandleGo` llama a `Creature.ReactToApproach` y `Game.ApplyDarknessDanger` a `ReactToUnsafeAction` sin saber el tipo de criatura; `Weapon.Use` llama a `ReactToWeapon` de las criaturas que están al lado; `Game.HandleUse` llama a `IUsable.Use` sin saber si es lámpara, poción o espada |
 
 ## 7. Ciclo de vida de un comando
 
@@ -206,10 +231,11 @@ Program.Main
 
 Ejemplos buenos para el video del código:
 
-- **`GO EAST` frente al goblin:** `Game.HandleGo` → `Room.GetExit` → `Goblin.ReactToExitAttempt` →
-  `Player.Wound` → `ActionResult.Fail` → `Program`.
-- **`OPEN CHEST`:** `Game.HandleOpen` → `IOpenable.Open` (`LockableObject.Open`) →
-  `Inventory.FindKeyFor` → `Key.Unlocks` → `TreasureChest.OnOpened` → `Room.AddItem(treasure)`.
+- **`SOUTH` contra el goblin** (paso 7 del demo): `CommandParser.Parse` → `Game.HandleGo` →
+  `Tile.Step` → `Dungeon.ThingsNear` → `Goblin.ReactToApproach` → `Player.Wound` → `ActionResult.Fail` → `Program`.
+- **`OPEN CHEST`:** `Game.HandleOpen` → `Game.FindInReach` (`Player.ThingsInReach` → `Dungeon.ThingsNear` →
+  `Tile.IsNextTo`) → `IOpenable.Open` (`LockableObject.Open`) → `Inventory.FindKeyFor` → `Key.Unlocks` →
+  `TreasureChest.OnOpened` → `Room.AddItem(treasure, player.Position)`.
 
 ## 8. Cambios respecto al diseño original (retroalimentación del profesor)
 

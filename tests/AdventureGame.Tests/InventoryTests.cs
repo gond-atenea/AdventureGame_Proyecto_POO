@@ -101,4 +101,85 @@ public class InventoryTests
 
         Assert.True(world.Do("take lantern").Success);
     }
+
+    // ---- Alcance: hay que estar al lado (en cruz) ----
+
+    private static (Game Game, Weapon Sword) EntranceWithSwordAt(int dx, int dy)
+    {
+        var game = new Game(Dungeon.CreateBaseDungeon(6));
+        var sword = new Weapon();
+        Tile start = game.Player.Position;
+        game.Player.CurrentRoom.AddItem(sword, new Tile(start.X + dx, start.Y + dy));
+        return (game, sword);
+    }
+
+    [Fact]
+    public void An_item_far_away_in_the_same_room_is_too_far_to_take()
+    {
+        (Game game, Weapon sword) = EntranceWithSwordAt(-4, -2);
+
+        ActionResult result = game.ProcessCommand("take sword");
+
+        Assert.False(result.Success);
+        Assert.Contains("too far", result.Message);
+        Assert.False(game.Player.Inventory.Contains(sword));
+    }
+
+    [Fact]
+    public void Walking_next_to_an_item_lets_the_player_take_it()
+    {
+        (Game game, Weapon sword) = EntranceWithSwordAt(-4, -2);
+
+        game.ProcessCommand("west 4");
+        game.ProcessCommand("north");          // Queda justo al sur de la espada.
+
+        Assert.True(game.ProcessCommand("take sword").Success);
+        Assert.True(game.Player.Inventory.Contains(sword));
+        Assert.Null(sword.Position);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(0, 1)]
+    [InlineData(0, -1)]
+    [InlineData(0, 0)]
+    public void Items_north_south_east_west_or_under_the_player_are_in_reach(int dx, int dy)
+    {
+        (Game game, _) = EntranceWithSwordAt(dx, dy);
+
+        Assert.True(game.ProcessCommand("take sword").Success);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(-1, -1)]
+    public void Diagonal_items_are_not_in_reach(int dx, int dy)
+    {
+        (Game game, _) = EntranceWithSwordAt(dx, dy);
+
+        Assert.False(game.ProcessCommand("take sword").Success);
+    }
+
+    [Fact]
+    public void An_item_next_to_the_player_in_the_neighbouring_room_is_in_reach()
+    {
+        var world = new TestWorld();
+        var potion = new Potion();
+        world.SideRoom.AddItem(potion); // Un cuadro al este del Hall.
+
+        Assert.True(world.Do("take potion").Success);
+        Assert.DoesNotContain(potion, world.SideRoom.Items);
+    }
+
+    [Fact]
+    public void A_dropped_item_stays_on_the_players_square()
+    {
+        var world = new TestWorld();
+        var sword = new Weapon();
+        world.Hall.AddItem(sword);
+        world.DoAll("take sword", "east", "drop sword");
+
+        Assert.Equal(new Tile(3, 2), sword.Position);
+    }
 }

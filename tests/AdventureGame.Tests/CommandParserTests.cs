@@ -71,4 +71,30 @@ public class CommandParserTests
     {
         Assert.False(_parser.Parse(null).IsValid);
     }
+
+    [Theory]
+    [InlineData("n", Direction.North, 1)]
+    [InlineData("n 5", Direction.North, 5)]
+    [InlineData("GO EAST 3", Direction.East, 3)]
+    [InlineData("west 20", Direction.West, 20)]
+    [InlineData("move south 2", Direction.South, 2)]
+    public void Go_commands_accept_a_number_of_steps(string input, Direction direction, int steps)
+    {
+        Command command = _parser.Parse(input);
+
+        Assert.Equal(CommandType.Go, command.Type);
+        Assert.Equal(direction, command.Direction);
+        Assert.Equal(steps, command.Steps);
+    }
+
+    [Theory]
+    [InlineData("n 0")]
+    [InlineData("n 21")]
+    [InlineData("go east -2")]
+    [InlineData("go east many")]
+    [InlineData("n 2 3")]
+    public void Invalid_step_counts_are_rejected(string input)
+    {
+        Assert.False(_parser.Parse(input).IsValid);
+    }
 }

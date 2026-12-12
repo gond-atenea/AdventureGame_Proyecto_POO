@@ -1,8 +1,8 @@
 namespace AdventureGame.Tests.Helpers;
 
 /// <summary>
-/// Jugador automático para pruebas: recorre el calabozo base usando SOLO comandos de texto,
-/// buscando el camino más corto (BFS) por salidas que se pueden cruzar.
+/// Jugador automático para pruebas: recorre el calabozo base usando SOLO comandos de texto.
+/// Busca el camino más corto cuadro por cuadro (BFS) y lo escribe como "north 5", "west 3"...
 /// Sirve para comprobar que cualquier colocación aleatoria de objetos se puede ganar.
 /// </summary>
 public sealed class AutoPlayer
@@ -11,97 +11,154 @@ public sealed class AutoPlayer
 
     public AutoPlayer(Game game) => _game = game;
 
+    /// <summary>Cada comando con su respuesta.</summary>
     public List<string> Log { get; } = new();
 
+    /// <summary>Solo los comandos, en orden.</summary>
+    public List<string> Commands { get; } = new();
+
     private Player Player => _game.Player;
+    private Dungeon Dungeon => _game.Dungeon;
 
     public ActionResult Do(string command)
     {
         ActionResult result = _game.ProcessCommand(command);
+        Commands.Add(command);
         Log.Add($"> {command}\n{result.Message}");
         return result;
     }
 
     public void Play()
     {
-        Dungeon d = _game.Dungeon;
-
-        CollectItem("lamp");
+        TakeItem("lamp");
         Do("use lamp");
-        CollectItem("sword");
-        CollectItem("potion");
-        CollectItem("iron key");
+        TakeItem("sword");
+        TakeItem("potion");
 
-        GoTo(d.GetRoom(DungeonFactory.RoomNames.GreatHall)!);
-        Do("open iron door");
+        DefeatGoblin(DungeonFactory.CryptGoblinTile); // Por si alguna llave está en la Cripta.
+        TakeItem("iron key");
 
-        CollectItem("golden key");
+        GoNextTo(Find("iron door").Position!.Value);
+        Do("open door");
 
-        GoTo(d.GetRoom(DungeonFactory.RoomNames.Library)!);
+        TakeItem("golden key");
+        DefeatGoblin(DungeonFactory.TreasuryGoblinTile);
+
+        GoNextTo(Find("lever").Position!.Value);
         Do("interact lever");
 
-        GoTo(d.GetRoom(DungeonFactory.RoomNames.Treasury)!);
+        GoNextTo(Find("chest").Position!.Value);
         Do("open chest");
         Do("take treasure");
     }
 
-    private void CollectItem(string name)
+    public void TakeItem(string name)
     {
-        Room? room = _game.Dungeon.Rooms.FirstOrDefault(r => r.FindItem(name) is not null);
-        if (room is null)
-            return; // Ya está en el inventario.
-
-        GoTo(room);
+        if (Player.Inventory.FindByName(name) is not null)
+            return;
+        GoNextTo(Find(name).Position!.Value);
         Do($"take {name}");
     }
 
-    private void GoTo(Room target)
+    public void DefeatGoblin(Tile goblinTile)
     {
-        List<Direction> path = FindPath(Player.CurrentRoom, target)
-            ?? throw new InvalidOperationException($"No path from {Player.CurrentRoom} to {target}.");
+        GoNextTo(goblinTile);
+        Do("use sword");
+    }
 
-        foreach (Direction direction in path)
+    public GameObject Find(string name) =>
+        Dungeon.Things().Select(t => t.Thing).First(t => t.Matches(name) && t.Position is not null);
+
+    /// <summary>Camina hasta quedar al lado (en cruz) del cuadro <paramref name="target"/>.</summary>
+    public void GoNextTo(Tile target)
+    {
+        for (int guard = 0; guard < 200 && !Player.Position.IsNextTo(target); guard++)
         {
-            // Si un goblin activo protege la salida, primero se usa la espada.
-            Exit exit = Player.CurrentRoom.GetExit(direction)!;
-            if (Player.CurrentRoom.Creatures.OfType<Goblin>().Any(g => g.IsActive && g.GuardedExit == exit))
-                Do("use sword");
+            List<Direction> path = FindPath(Player.Position, target)
+                ?? throw new InvalidOperationException($"No path from {Player.Position} to {target}.\n{string.Join("\n", Log.TakeLast(3))}");
 
-            Do($"go {direction.ToText()}");
-            if (Player.CurrentRoom != exit.Destination)
-                throw new InvalidOperationException($"Move {direction} failed:\n{string.Join("\n", Log.TakeLast(3))}");
+            Direction direction = path[0];
+            int steps = Math.Min(path.TakeWhile(d => d == direction).Count(), CommandParser.MaxSteps);
+            Tile before = Player.Position;
+
+            Do(steps == 1 ? direction.ToText() : $"{direction.ToText()} {steps}");
+
+            if (Player.Position == before || !Player.IsAlive)
+                throw new InvalidOperationException($"Could not move:\n{string.Join("\n", Log.TakeLast(3))}");
         }
     }
 
-    private static List<Direction>? FindPath(Room from, Room to)
+    // Datos que se calculan una vez por búsqueda de camino (revisar todo el calabozo por cada cuadro es lento).
+    private HashSet<Tile> _creatureTiles = new();
+    private readonly Dictionary<Tile, bool> _passable = new();
+    private readonly Dictionary<Tile, Room?> _areas = new();
+
+    private bool IsPassable(Tile tile)
     {
-        var previous = new Dictionary<Room, (Room Room, Direction Direction)>();
-        var queue = new Queue<Room>();
-        var seen = new HashSet<Room> { from };
-        queue.Enqueue(from);
+        if (!_passable.TryGetValue(tile, out bool ok))
+            _passable[tile] = ok = Dungeon.BlockerAt(tile) is null;
+        return ok && !_creatureTiles.Contains(tile);
+    }
 
-        while (queue.Count > 0)
+    private Room? AreaAt(Tile tile)
+    {
+        if (!_areas.TryGetValue(tile, out Room? area))
+            _areas[tile] = area = Dungeon.RoomAt(tile);
+        return area;
+    }
+
+    /// <summary>
+    /// Camino que necesita MENOS COMANDOS (no necesariamente menos cuadros): cada giro, y cada paso que
+    /// sigue a la entrada en otra sala o pasillo (el movimiento se detiene ahí), cuesta un comando nuevo.
+    /// </summary>
+    private List<Direction>? FindPath(Tile from, Tile target)
+    {
+        _passable.Clear(); // Las puertas y pasajes pueden haber cambiado desde la última búsqueda.
+        _creatureTiles = Dungeon.Things()
+            .Where(t => t.Thing is Creature { IsActive: true, IsVisible: true })
+            .Select(t => t.Thing.Position!.Value)
+            .ToHashSet();
+
+        var best = new Dictionary<(Tile, Direction?), (int Commands, int Steps)>();
+        var previous = new Dictionary<(Tile, Direction?), (Tile, Direction?)>();
+        var queue = new PriorityQueue<(Tile Tile, Direction? Dir), (int, int)>();
+        (Tile, Direction?) start = (from, null);
+        best[start] = (0, 0);
+        queue.Enqueue(start, (0, 0));
+        (Tile, Direction?)? goal = null;
+
+        while (queue.TryDequeue(out (Tile Tile, Direction? Dir) state, out (int Commands, int Steps) cost))
         {
-            Room room = queue.Dequeue();
-            if (room == to)
-                break;
+            if (best[state] != cost) continue;
+            if (state.Tile.IsNextTo(target)) { goal = state; break; }
 
-            foreach (Exit exit in room.VisibleExits.Where(e => e.CanTraverse()))
+            Room? here = AreaAt(state.Tile);
+            Room? before = state.Dir is { } d0 ? AreaAt(state.Tile.Step(d0.Opposite())) : here;
+            foreach (Direction direction in Enum.GetValues<Direction>())
             {
-                if (seen.Add(exit.Destination))
+                Tile next = state.Tile.Step(direction);
+                if (!IsPassable(next)) continue;
+                bool newCommand = state.Dir != direction || here != before;
+                (int, int) nextCost = (cost.Commands + (newCommand ? 1 : 0), cost.Steps + 1);
+                (Tile, Direction?) nextState = (next, direction);
+                if (!best.TryGetValue(nextState, out (int, int) known) || nextCost.CompareTo(known) < 0)
                 {
-                    previous[exit.Destination] = (room, exit.Direction);
-                    queue.Enqueue(exit.Destination);
+                    best[nextState] = nextCost;
+                    previous[nextState] = state;
+                    queue.Enqueue(nextState, nextCost);
                 }
             }
         }
 
-        if (!seen.Contains(to))
+        if (goal is null)
             return null;
 
         var path = new List<Direction>();
-        for (Room current = to; current != from; current = previous[current].Room)
-            path.Insert(0, previous[current].Direction);
+        for ((Tile, Direction?) current = goal.Value; current.Item1 != from || current.Item2 is not null; current = previous[current])
+        {
+            if (current.Item2 is not { } dir) break;
+            path.Insert(0, dir);
+        }
         return path;
     }
 }

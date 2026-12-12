@@ -44,14 +44,12 @@ public class MapTests
     public void Hidden_passage_looks_like_a_wall_on_the_full_map_until_the_lever_is_pulled()
     {
         Game game = NewGame();
-        game.Player.Inventory.Add(new Key("iron key", "test", DungeonFactory.IronKeyId));
-        foreach (string command in new[] { "north", "open door", "north" })
-            game.ProcessCommand(command);
+        Lever lever = game.Dungeon.GetRoom(DungeonFactory.RoomNames.Library)!.Objects.OfType<Lever>().Single();
         string Tile(int x, int y) => Drawing(game.RenderMap(fullMap: true)).Split('\n')[y].PadRight(200).Substring(2 * x, 2);
 
-        Assert.Equal("[]", Tile(38, 10)); // Cuadro del pasillo secreto Library -> Treasury.
+        Assert.Equal("[]", Tile(38, 10)); // Cuadro del pasillo secreto Biblioteca -> Cámara del Tesoro.
 
-        game.ProcessCommand("interact lever");
+        lever.Interact(game.Player);
 
         Assert.Equal("  ", Tile(38, 10));
     }
@@ -60,21 +58,23 @@ public class MapTests
     public void Map_shows_items_and_creatures_of_rooms_seen_with_light()
     {
         Game game = NewGame();
-        game.ProcessCommand("north");
+        var bot = new AutoPlayer(game);
+        bot.GoNextTo(bot.Find("sword").Position!.Value); // Gran Salón.
 
         string drawing = Drawing(game.RenderMap());
 
         Assert.Contains("SW", drawing); // Espada.
         Assert.Contains("GO", drawing); // Goblin.
+        Assert.Contains("PL", drawing); // Jugador.
     }
 
     [Fact]
     public void Map_symbols_update_when_things_change()
     {
         Game game = NewGame();
-        game.ProcessCommand("north");
-        game.ProcessCommand("take sword");
-        game.ProcessCommand("use sword");
+        var bot = new AutoPlayer(game);
+        bot.TakeItem("sword");
+        bot.DefeatGoblin(DungeonFactory.CryptGoblinTile);
 
         string map = game.RenderMap();
 
@@ -88,10 +88,10 @@ public class MapTests
     public void Map_does_not_reveal_the_contents_of_a_dark_room_until_it_is_lit()
     {
         Game game = NewGame();
-        game.ProcessCommand("north");
-        game.ProcessCommand("west");
-        game.ProcessCommand("take lamp");
-        game.ProcessCommand("north"); // Catacombs, oscuro, lámpara apagada.
+        var bot = new AutoPlayer(game);
+        bot.TakeItem("lamp");               // Apagada.
+        bot.GoNextTo(new Tile(10, 22));      // Entra a las Catacumbas (oscuras).
+        Assert.Equal(DungeonFactory.RoomNames.Catacombs, game.Player.CurrentRoom.Name);
 
         string dark = Drawing(game.RenderMap(fullMap: true));
         Assert.Contains("..", dark);
@@ -108,7 +108,8 @@ public class MapTests
     public void Closed_door_is_drawn_and_disappears_when_opened()
     {
         Game game = NewGame();
-        game.ProcessCommand("north");
+        var bot = new AutoPlayer(game);
+        bot.GoNextTo(bot.Find("iron door").Position!.Value);
         Assert.Contains("::", Drawing(game.RenderMap()));
 
         game.Player.Inventory.Add(new Key("iron key", "test", DungeonFactory.IronKeyId));
@@ -151,14 +152,14 @@ public class MapTests
     }
 
     [Fact]
-    public void Dungeons_without_a_tile_map_use_the_simple_grid_map()
+    public void The_player_is_drawn_on_its_real_square()
     {
-        var world = new TestWorld();
-        world.Hall.AddItem(new Weapon());
+        Game game = NewGame();
+        game.ProcessCommand("west 3");
 
-        string map = world.Game.RenderMap();
+        string[] rows = Drawing(game.RenderMap(fullMap: true)).Split('\n');
+        Tile p = game.Player.Position;
 
-        Assert.Contains("[*Hall", map);
-        Assert.Contains("S", map);
+        Assert.Equal("PL", rows[p.Y].Substring(2 * p.X, 2));
     }
 }

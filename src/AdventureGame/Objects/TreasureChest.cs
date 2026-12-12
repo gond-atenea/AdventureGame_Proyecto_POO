@@ -22,9 +22,9 @@ public sealed class TreasureChest : LockableObject
         if (_treasure is null)
             return "The chest is empty.";
 
-        player.CurrentRoom.AddItem(_treasure);
+        player.CurrentRoom.AddItem(_treasure, player.Position); // El tesoro cae a los pies del jugador.
         _treasure = null;
-        return "The lid swings open. Gold and jewels spill out: the treasure lies before you!";
+        return "The lid swings open. Gold and jewels spill out at your feet: the treasure lies before you!";
     }
 
     public override string Describe()

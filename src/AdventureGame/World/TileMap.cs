@@ -2,12 +2,46 @@ using System.Reflection;
 
 namespace AdventureGame;
 
+/// <summary>Un cuadro del plano: columna X (izquierda a derecha) y fila Y (de arriba hacia abajo).</summary>
+public readonly record struct Tile(int X, int Y)
+{
+    /// <summary>El cuadro vecino en una dirección (norte = una fila arriba).</summary>
+    public Tile Step(Direction direction) => direction switch
+    {
+        Direction.North => new Tile(X, Y - 1),
+        Direction.South => new Tile(X, Y + 1),
+        Direction.East => new Tile(X + 1, Y),
+        Direction.West => new Tile(X - 1, Y),
+        _ => throw new ArgumentOutOfRangeException(nameof(direction))
+    };
+
+    /// <summary>
+    /// "Al lado" en cruz: el mismo cuadro o uno de los 4 vecinos (arriba, abajo, izquierda, derecha).
+    /// Las diagonales NO cuentan.
+    /// </summary>
+    public bool IsNextTo(Tile other) => Math.Abs(X - other.X) + Math.Abs(Y - other.Y) <= 1;
+
+    public override string ToString() => $"({X}, {Y})";
+}
+
 /// <summary>Rectángulo de cuadros (inclusive) que ocupa una sala dentro del plano.</summary>
 public readonly record struct TileRect(int X0, int Y0, int X1, int Y1)
 {
     public bool Contains(int x, int y) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1;
 
-    public (int X, int Y) Center => ((X0 + X1) / 2, (Y0 + Y1) / 2);
+    public bool Contains(Tile tile) => Contains(tile.X, tile.Y);
+
+    public Tile Center => new((X0 + X1) / 2, (Y0 + Y1) / 2);
+
+    public IEnumerable<Tile> Tiles
+    {
+        get
+        {
+            for (int y = Y0; y <= Y1; y++)
+            for (int x = X0; x <= X1; x++)
+                yield return new Tile(x, y);
+        }
+    }
 }
 
 /// <summary>
@@ -41,6 +75,10 @@ public sealed class TileMap
     public bool IsInside(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
     public bool IsWalkable(int x, int y) => IsInside(x, y) && _tiles[x, y] != Wall;
+
+    public bool IsWalkable(Tile tile) => IsWalkable(tile.X, tile.Y);
+
+    public int this[Tile tile] => _tiles[tile.X, tile.Y];
 
     public static TileMap Parse(string text)
     {

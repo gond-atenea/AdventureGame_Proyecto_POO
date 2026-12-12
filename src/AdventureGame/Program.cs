@@ -35,12 +35,12 @@ public static class Program
             if (input is null)
                 break; // Fin de la entrada (Ctrl+D / Ctrl+Z).
 
-            Room roomBefore = game.Player.CurrentRoom;
+            Tile positionBefore = game.Player.Position;
             ActionResult result = game.ProcessCommand(input);
             Console.WriteLine(result.Message);
 
-            // Mapa automático: se redibuja cada vez que el jugador cambia de sala.
-            if (!game.IsOver && game.Player.CurrentRoom != roomBefore)
+            // Mapa automático: se redibuja cada vez que el jugador se mueve.
+            if (!game.IsOver && game.Player.Position != positionBefore)
                 ShowMap(game);
         }
 

@@ -161,9 +161,7 @@ public class DarknessRuleTests
     public void Dark_room_without_a_grue_is_not_deadly()
     {
         var world = new TestWorld();
-        var quietDark = new Room("Quiet Dark", "No grue here.", isDark: true);
-        Dungeon.ConnectRooms(world.Hall, Direction.South, quietDark);
-        world.Do("south");
+        world.Do("west"); // Quiet Dark: oscura, pero sin Grue.
 
         world.Do("look");
 
@@ -180,5 +178,57 @@ public class DarknessRuleTests
 
         Assert.False(result.Success);
         Assert.Same(world.DarkRoom, world.Player.CurrentRoom);
+    }
+
+    // ---- Volver por el camino de entrada, cuadro por cuadro ----
+
+    /// <summary>
+    /// Sala oscura de 5 cuadros (y=1) sobre un pasillo (3,2) y una sala iluminada (3,3) donde empieza el jugador
+    /// con la lámpara encendida.
+    /// </summary>
+    private static (Game Game, Lamp Lamp) LongDarkRoom()
+    {
+        const string plan = "1,1,1,1,1,1,1\n1,0,0,0,0,0,1\n1,1,1,0,1,1,1\n1,1,1,0,1,1,1\n1,1,1,1,1,1,1\n";
+        var lit = new Room("Lit", "Lit.") { Area = new TileRect(3, 3, 3, 3) };
+        var dark = new Room("Long Dark", "Dark.", isDark: true) { Area = new TileRect(1, 1, 5, 1) };
+        var dungeon = new Dungeon(TileMap.Parse(plan), lit, new Tile(3, 3), new Treasure());
+        dungeon.AddRoom(dark);
+        Dungeon.ConnectRooms(lit, Direction.North, dark);
+        dungeon.BuildCorridors();
+        dark.AddCreature(new Grue());
+
+        var game = new Game(dungeon);
+        var lamp = new Lamp();
+        game.Player.Inventory.Add(lamp);
+        lamp.Use(game.Player);
+        return (game, lamp);
+    }
+
+    [Fact]
+    public void Walking_back_along_the_way_in_is_safe_even_after_the_lamp_goes_off()
+    {
+        (Game game, Lamp lamp) = LongDarkRoom();
+        foreach (string command in new[] { "north", "north", "west 2" })
+            game.ProcessCommand(command);
+        game.ProcessCommand("use lamp"); // Se apaga a 2 cuadros de la entrada.
+        Assert.False(lamp.IsLit);
+
+        game.ProcessCommand("east 2");   // Desanda el camino dentro de la sala.
+        game.ProcessCommand("south");    // Sale por donde entró.
+
+        Assert.True(game.Player.IsAlive);
+        Assert.True(game.Player.CurrentRoom.IsCorridor);
+    }
+
+    [Fact]
+    public void Stepping_off_the_way_in_while_in_the_dark_is_fatal()
+    {
+        (Game game, _) = LongDarkRoom();
+        foreach (string command in new[] { "north", "north", "west 2", "use lamp" })
+            game.ProcessCommand(command);
+
+        game.ProcessCommand("east 3"); // El tercer paso ya no es el camino de regreso.
+
+        Assert.False(game.Player.IsAlive);
     }
 }

@@ -19,6 +19,9 @@ public abstract class GameObject
 
     public string Description { get; }
 
+    /// <summary>Cuadro del plano donde está. null mientras no está en el suelo (por ejemplo, en el inventario).</summary>
+    public Tile? Position { get; internal set; }
+
     /// <summary>¿El texto escrito por el jugador se refiere a este objeto? ("lamp", "brass lamp"...)</summary>
     public bool Matches(string text)
     {

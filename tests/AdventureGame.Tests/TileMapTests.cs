@@ -84,54 +84,82 @@ public class TileMapTests
     public void Corridors_on_the_map_match_the_exits_of_the_game_exactly()
     {
         Dungeon dungeon = Dungeon.CreateBaseDungeon(1);
-        var layout = new TileMapRenderer.Layout(dungeon.TileMap!, dungeon);
 
-        // Ningún pasillo une dos salas que el juego no conecta.
-        foreach (TileMapRenderer.Corridor corridor in layout.Corridors.Where(c => c.Rooms.Count == 2))
-            Assert.NotNull(corridor.Exit);
-        Assert.True(layout.Corridors.All(c => c.Rooms.Count <= 2));
+        // Ningún pasillo une dos salas que el juego no conecta, ni más de dos salas.
+        foreach (Room corridor in dungeon.Corridors)
+        {
+            List<Room> touching = dungeon.RoomsTouching(corridor).ToList();
+            Assert.True(touching.Count <= 2);
+            if (touching.Count == 2)
+                Assert.NotNull(corridor.CorridorExit);
+        }
 
         // Cada conexión del juego tiene exactamente un pasillo en el plano.
         foreach (Room room in dungeon.Rooms)
         foreach (Exit exit in room.AllExits)
         {
-            int count = layout.Corridors.Count(c => c.Rooms.Contains(room) && c.Rooms.Contains(exit.Destination));
+            int count = dungeon.Corridors.Count(c =>
+                dungeon.RoomsTouching(c).Contains(room) && dungeon.RoomsTouching(c).Contains(exit.Destination));
             Assert.True(count == 1, $"{room.Name} -> {exit.Destination.Name}: {count} corridors");
         }
     }
 
     [Fact]
-    public void Hidden_passage_is_not_drawn_until_the_lever_is_pulled()
+    public void Every_walkable_square_belongs_to_exactly_one_room_or_corridor()
+    {
+        Dungeon dungeon = Dungeon.CreateBaseDungeon(1);
+        TileMap map = dungeon.TileMap;
+
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+        {
+            var tile = new Tile(x, y);
+            if (!map.IsWalkable(tile)) continue;
+            Assert.Equal(1, dungeon.AllAreas.Count(a => a.ContainsTile(tile)));
+        }
+    }
+
+    [Fact]
+    public void The_iron_door_stands_in_its_corridor()
+    {
+        Dungeon dungeon = Dungeon.CreateBaseDungeon(1);
+
+        Room doorCorridor = dungeon.Corridors.Single(c => c.Objects.OfType<Door>().Any());
+        Door door = doorCorridor.Objects.OfType<Door>().Single();
+
+        Assert.True(doorCorridor.ContainsTile(door.Position!.Value));
+        Assert.NotNull(dungeon.BlockerAt(door.Position!.Value)); // Cerrada: bloquea el paso.
+    }
+
+    [Fact]
+    public void Hidden_passage_is_a_wall_until_the_lever_is_pulled()
     {
         Dungeon dungeon = Dungeon.CreateBaseDungeon(6);
         var game = new Game(dungeon);
         Room library = dungeon.GetRoom(DungeonFactory.RoomNames.Library)!;
         Room treasury = dungeon.GetRoom(DungeonFactory.RoomNames.Treasury)!;
-        TileMapRenderer.Corridor secret = new TileMapRenderer.Layout(dungeon.TileMap!, dungeon).Corridors
-            .Single(c => c.Rooms.Contains(library) && c.Rooms.Contains(treasury));
+        Room secret = dungeon.Corridors.Single(c =>
+            dungeon.RoomsTouching(c).Contains(library) && dungeon.RoomsTouching(c).Contains(treasury));
+        Lever lever = library.Objects.OfType<Lever>().Single();
 
-        game.Player.Inventory.Add(new Key("iron key", "test", DungeonFactory.IronKeyId));
-        foreach (string command in new[] { "north", "open door", "north" })
-            game.ProcessCommand(command);
+        Assert.True(secret.IsHiddenPassage);
+        Assert.All(secret.Tiles, t => Assert.NotNull(dungeon.BlockerAt(t)));
 
-        Assert.Same(library, game.Player.CurrentRoom);
-        Assert.False(secret.IsVisibleTo(game.Player));
+        lever.Interact(game.Player);
 
-        game.ProcessCommand("interact lever");
-
-        Assert.True(secret.IsVisibleTo(game.Player));
+        Assert.False(secret.IsHiddenPassage);
+        Assert.All(secret.Tiles, t => Assert.Null(dungeon.BlockerAt(t)));
     }
 
     [Fact]
     public void The_dungeon_exit_leads_into_the_entrance_room()
     {
         Dungeon dungeon = Dungeon.CreateBaseDungeon(1);
-        TileMap map = dungeon.TileMap!;
-        var layout = new TileMapRenderer.Layout(map, dungeon);
+        TileMap map = dungeon.TileMap;
 
-        TileMapRenderer.Corridor outside = layout.Corridors
-            .Single(c => c.Tiles.Any(t => map[t.X, t.Y] == TileMap.Entrance));
+        Room outside = dungeon.Corridors.Single(c => c.Tiles.Any(t => map[t] == TileMap.Entrance));
 
-        Assert.Contains(dungeon.StartRoom, outside.Rooms);
+        Assert.Contains(dungeon.StartRoom, dungeon.RoomsTouching(outside));
+        Assert.Same(dungeon.StartRoom, dungeon.RoomAt(dungeon.StartTile));
     }
 }

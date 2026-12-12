@@ -1,19 +1,23 @@
 namespace AdventureGame;
 
 /// <summary>
-/// El jugador: salud, ubicación e inventario.
+/// El jugador: salud, posición en el plano, sala actual e inventario.
 /// ENCAPSULACIÓN: los setters son privados; otras clases solo pueden cambiar
-/// su estado a través de operaciones válidas (MoveTo, Wound, Heal, Die...).
+/// su estado a través de operaciones válidas (StepTo, Wound, Heal, Die, TakeItem...).
 /// </summary>
 public sealed class Player
 {
+    private readonly Dungeon _dungeon;
     private readonly HashSet<Room> _visitedRooms = new();
     private readonly HashSet<Room> _seenRooms = new();
+    private readonly List<Tile> _trail = new();
 
-    public Player(Room startRoom)
+    public Player(Dungeon dungeon)
     {
-        CurrentRoom = startRoom;
-        _visitedRooms.Add(startRoom);
+        _dungeon = dungeon;
+        Position = dungeon.StartTile;
+        CurrentRoom = dungeon.RoomAt(Position) ?? dungeon.StartRoom;
+        _visitedRooms.Add(CurrentRoom);
         LookAround();
     }
 
@@ -21,10 +25,20 @@ public sealed class Player
 
     public bool IsAlive { get; private set; } = true;
 
+    /// <summary>Cuadro del plano donde está el jugador.</summary>
+    public Tile Position { get; private set; }
+
+    /// <summary>Sala o pasillo que contiene la posición del jugador.</summary>
     public Room CurrentRoom { get; private set; }
 
-    /// <summary>Sala de la que vino el jugador. Volver a ella es seguro en la oscuridad.</summary>
+    /// <summary>Sala o pasillo de donde vino al entrar a la sala actual.</summary>
     public Room? PreviousRoom { get; private set; }
+
+    /// <summary>
+    /// Cuadros recorridos desde que entró a la sala actual, empezando por el cuadro de afuera.
+    /// Volver sobre este camino es "regresar por la salida por la que entró" (regla de oscuridad).
+    /// </summary>
+    public IReadOnlyList<Tile> Trail => _trail;
 
     public Inventory Inventory { get; } = new();
 
@@ -42,12 +56,36 @@ public sealed class Player
             _seenRooms.Add(CurrentRoom);
     }
 
-    public void MoveTo(Room destination)
+    /// <summary>¿Este paso es volver sobre el camino por el que entró a la sala actual?</summary>
+    public bool IsStepBack(Tile next) => _trail.Count > 0 && _trail[^1] == next;
+
+    /// <summary>Avanza un cuadro. <paramref name="area"/> es la sala o pasillo de ese cuadro.</summary>
+    public void StepTo(Tile next, Room area)
     {
-        PreviousRoom = CurrentRoom;
-        CurrentRoom = destination;
-        _visitedRooms.Add(destination);
+        if (area != CurrentRoom)
+        {
+            PreviousRoom = CurrentRoom;
+            _trail.Clear();
+            _trail.Add(Position);
+            CurrentRoom = area;
+            _visitedRooms.Add(area);
+        }
+        else if (IsStepBack(next))
+        {
+            _trail.RemoveAt(_trail.Count - 1);
+        }
+        else
+        {
+            _trail.Add(Position);
+        }
+
+        Position = next;
     }
+
+    /// <summary>Objetos, objetos fijos y criaturas al lado del jugador (en cruz) o en su mismo cuadro.</summary>
+    public IEnumerable<GameObject> ThingsInReach() => _dungeon.ThingsNear(Position);
+
+    public IEnumerable<Creature> CreaturesInReach() => ThingsInReach().OfType<Creature>();
 
     public void Wound() => Condition = HealthState.Wounded;
 
@@ -55,24 +93,26 @@ public sealed class Player
 
     public void Die() => IsAlive = false;
 
-    /// <summary>Mueve el objeto de la sala actual al inventario.</summary>
+    /// <summary>Mueve el objeto del suelo al inventario. El objeto debe estar al alcance.</summary>
     public bool TakeItem(Item item)
     {
-        if (!CurrentRoom.RemoveItem(item))
+        Room? area = _dungeon.AreaOf(item);
+        if (area is null || item.Position is not { } p || !p.IsNextTo(Position) || !area.RemoveItem(item))
             return false;
 
+        item.Position = null;
         Inventory.Add(item);
         item.OnTaken(this);
         return true;
     }
 
-    /// <summary>Mueve el objeto del inventario a la sala actual.</summary>
+    /// <summary>Deja el objeto del inventario en el cuadro del jugador.</summary>
     public bool DropItem(Item item)
     {
         if (!Inventory.Remove(item))
             return false;
 
-        CurrentRoom.AddItem(item);
+        CurrentRoom.AddItem(item, Position);
         return true;
     }
 
