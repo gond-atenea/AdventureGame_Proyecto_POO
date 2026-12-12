@@ -2,8 +2,8 @@ namespace AdventureGame.Tests;
 
 /// <summary>
 /// Escenario de demostración (el mismo que se muestra en el video demo, ver README.MD).
-/// Usa la semilla 6:  lamp = Well Room, sword = Great Hall, potion = Catacombs (oscura),
-///                    iron key = Crypt (oscura, detrás del goblin), golden key = Library.
+/// Usa la semilla 6:  lamp = Sala del Pozo, sword = Gran Salón, potion = Catacumbas (oscura),
+///                    iron key = Cripta (oscura, detrás del goblin), golden key = Biblioteca.
 /// </summary>
 public class BaselineScenarioTests
 {
@@ -12,39 +12,39 @@ public class BaselineScenarioTests
     /// <summary>Comandos del escenario y una parte del texto esperado en cada respuesta.</summary>
     public static readonly (string Command, string Expect)[] WinningScenario =
     {
-        ("look", "Entrance"),
+        ("look", "Entrada"),
         ("dance", "don't know"),                 // Comando inválido.
-        ("go north", "Great Hall"),
+        ("go north", "Gran Salón"),
         ("take sword", "Taken: sword"),
-        ("go west", "Well Room"),
+        ("go west", "Sala del Pozo"),
         ("take lamp", "Taken: lamp"),
-        ("inventory", "brass lamp (off)"),
-        ("go north", "pitch black"),             // Catacombs: oscura, lámpara apagada.
-        ("go south", "Well Room"),               // Volver atrás es seguro.
-        ("go north", "pitch black"),
+        ("inventory", "lámpara de latón, apagada"),
+        ("go north", "completamente oscuro"),    // Catacumbas: oscura, lámpara apagada.
+        ("go south", "Sala del Pozo"),           // Volver atrás es seguro.
+        ("go north", "completamente oscuro"),
         ("use lamp", "switch the lamp on"),      // Encender la lámpara que llevo es seguro.
-        ("look", "Catacombs"),
+        ("look", "Catacumbas"),
         ("take potion", "Taken: potion"),
         ("drop lamp", "Dropped: lamp"),
-        ("look", "brass lamp (lit)"),            // La lámpara en el suelo SIGUE iluminando.
+        ("look", "lámpara de latón, encendida"), // La lámpara en el suelo SIGUE iluminando.
         ("take lamp", "Taken: lamp"),
-        ("go south", "Well Room"),
-        ("go east", "Great Hall"),
+        ("go south", "Sala del Pozo"),
+        ("go east", "Gran Salón"),
         ("go east", "WOUNDED"),                  // El goblin hiere al jugador sano.
         ("use potion", "wounds close"),
         ("use sword", "cowers"),                 // El goblin queda inactivo.
-        ("go east", "Crypt"),
+        ("go east", "Cripta"),
         ("take iron key", "Taken: iron key"),
         ("use key", "can't use"),                // Las llaves no son IUsable.
-        ("go west", "Great Hall"),
+        ("go west", "Gran Salón"),
         ("go north", "closed"),                  // Puerta cerrada con llave.
         ("open door", "unlock the iron door"),
-        ("go north", "Library"),
+        ("go north", "Biblioteca"),
         ("take golden key", "Taken: golden key"),
         ("go north", "can't go north"),          // Pasaje todavía oculto.
         ("interact lever", "hidden passage"),
-        ("map", "Room: Library"),                 // BONO.
-        ("go north", "Treasury"),
+        ("map", "Sala: Biblioteca"),              // BONO.
+        ("go north", "Cámara del Tesoro"),
         ("take treasure", "no treasure here"),   // Sigue dentro del cofre.
         ("open chest", "unlock the chest"),
         ("take treasure", "gather up the treasure"),
@@ -55,11 +55,11 @@ public class BaselineScenarioTests
     {
         Dungeon dungeon = Dungeon.CreateBaseDungeon(DemoSeed);
 
-        Assert.NotNull(dungeon.GetRoom("Well Room")!.FindItem("lamp"));
-        Assert.NotNull(dungeon.GetRoom("Great Hall")!.FindItem("sword"));
-        Assert.NotNull(dungeon.GetRoom("Catacombs")!.FindItem("potion"));
-        Assert.NotNull(dungeon.GetRoom("Crypt")!.FindItem("iron key"));
-        Assert.NotNull(dungeon.GetRoom("Library")!.FindItem("golden key"));
+        Assert.NotNull(dungeon.GetRoom(DungeonFactory.RoomNames.WellRoom)!.FindItem("lamp"));
+        Assert.NotNull(dungeon.GetRoom(DungeonFactory.RoomNames.GreatHall)!.FindItem("sword"));
+        Assert.NotNull(dungeon.GetRoom(DungeonFactory.RoomNames.Catacombs)!.FindItem("potion"));
+        Assert.NotNull(dungeon.GetRoom(DungeonFactory.RoomNames.Crypt)!.FindItem("iron key"));
+        Assert.NotNull(dungeon.GetRoom(DungeonFactory.RoomNames.Library)!.FindItem("golden key"));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class BaselineScenarioTests
         }
 
         Assert.Equal(GameState.Won, game.State);
-        Assert.Contains("VICTORY", game.EndMessage);
+        Assert.Contains("VICTORIA", game.EndMessage);
     }
 
     [Fact]

@@ -1,8 +1,15 @@
-# Adventure Game — COMP2400 Capstone
+# Adventure Game — COMP2400 Capstone: *La mazmorra del rey Aldric*
 
 Juego de aventura de texto en consola (C# / .NET 8). El jugador explora un calabozo de salas
 conectadas, recoge objetos, enfrenta a un goblin, evita al Grue en la oscuridad, abre puertas y un
 cofre con llaves, y gana al recoger el tesoro.
+
+**Historia:** hace cien años, el rey Aldric de Valdoria escondió su tesoro en lo más profundo de su
+fortaleza. Elena, aprendiz de cartógrafa, encuentra un plano antiguo y una nota del rey, y baja a la
+mazmorra. La reja de la entrada se cierra tras ella: la única salida es encontrar el tesoro.
+La historia, las descripciones de las salas y los finales están en español; **los comandos se
+escriben en inglés** (cada objeto muestra entre paréntesis la palabra que hay que usar, por ejemplo
+`una espada corta (SWORD)`). Los textos de la historia están en `src/AdventureGame/Core/Story.cs`.
 
 **Autora:** Gabriela C. Díaz Rivera — COMP2400 Object Oriented Programming — Prof. Henry Bruckman
 
@@ -74,7 +81,7 @@ El calabozo está dibujado en el plano `src/AdventureGame/Data/dungeon-map.txt`
   la palanca y el Grue nunca aparece.
 
 ```
-Room: Great Hall   Health: Healthy   Carrying: LA
+Sala: Gran Salón   Salud: Sano   Llevas: LA
           [][][][][][][][][][][]  [][][][][][][][][][]
           []                                        []
           []      []      []        []      []      [][][][][]
@@ -91,22 +98,22 @@ Las salas forman una cuadrícula fija; los objetos recogibles se colocan **al az
 siempre de forma que el juego se pueda ganar. **La lámpara siempre aparece en una sala iluminada.**
 
 ```
-                   [Treasury]*          * = sala oscura (hay un Grue)
-                        |  pasaje oculto (palanca de la Library)
-   [Catacombs]*    [Library]
-        |               |  puerta de hierro (llave de hierro)
-   [Well Room] --- [Great Hall] --- [Crypt]*
-                        |      goblin protege el paso al este
-                   [Entrance] --- [Armory]
+                        [Cámara del Tesoro]*        * = sala oscura (hay un Grue)
+                                |  pasaje oculto (palanca de la Biblioteca)
+   [Catacumbas]*           [Biblioteca]
+        |                       |  puerta de hierro (llave de hierro)
+   [Sala del Pozo] ------ [Gran Salón] ------ [Cripta]*
+                                |        goblin protege el paso al este
+                           [Entrada] -------- [Armería]
 ```
 
 | Objeto | Dónde puede aparecer |
 |---|---|
-| Lámpara | Entrance, Armory, Great Hall, Well Room (solo salas iluminadas) |
+| Lámpara | Entrada, Armería, Gran Salón, Sala del Pozo (solo salas iluminadas) |
 | Espada, poción | Cualquier sala antes del goblin y la puerta |
-| Llave de hierro (puerta) | Antes de la puerta (puede estar en la Crypt, detrás del goblin) |
-| Llave dorada (cofre) | Cualquier sala menos el Treasury |
-| Palanca / cofre | Fijos: Library / Treasury |
+| Llave de hierro (puerta) | Antes de la puerta (puede estar en la Cripta, detrás del goblin) |
+| Llave dorada (cofre) | Cualquier sala menos la Cámara del Tesoro |
+| Palanca / cofre | Fijos: Biblioteca / Cámara del Tesoro |
 
 ### Reglas de oscuridad
 
@@ -120,7 +127,8 @@ siempre de forma que el juego se pueda ganar. **La lámpara siempre aparece en u
 
 ## 4. Escenario de demostración (video demo)
 
-Ejecuta `dotnet run --project src/AdventureGame -- --seed 6` y escribe, en orden:
+Ejecuta `dotnet run --project src/AdventureGame -- --seed 6`, presiona Enter después de la historia
+y escribe, en orden:
 
 ```
 look                 dance               go north            take sword
@@ -147,7 +155,8 @@ Este mismo escenario está automatizado en `tests/AdventureGame.Tests/BaselineSc
 AdventureGame.sln
 src/AdventureGame/
   Program.cs              Punto de entrada: bucle de consola
-  Core/                   Game, CommandParser, Command, CommandType, ActionResult, Direction, GameState
+  Core/                   Game, CommandParser, Command, CommandType, ActionResult, Direction, GameState,
+                          Story (historia y finales en español)
   Interfaces/             IUsable, IOpenable, IInteractable, ILightSource
   Model/                  Clases abstractas: GameObject, Item, InteractiveObject, LockableObject, Creature
   Items/                  Lamp, Key, Potion, Weapon, Treasure

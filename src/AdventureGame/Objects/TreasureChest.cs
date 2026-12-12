@@ -29,8 +29,8 @@ public sealed class TreasureChest : LockableObject
 
     public override string Describe()
     {
-        string state = IsOpen ? "open" : IsLocked ? "closed and locked" : "closed";
-        return $"There is a treasure chest here ({state}).";
+        string state = IsOpen ? "abierto" : IsLocked ? "cerrado con llave" : "cerrado";
+        return $"Hay {WithKeyword("un cofre del tesoro")}: está {state}.";
     }
 
     public override char? MapSymbol => 'C';

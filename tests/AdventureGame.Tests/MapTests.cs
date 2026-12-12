@@ -5,12 +5,12 @@ namespace AdventureGame.Tests;
 /// <summary>BONO: comando MAP y mapa automático dibujado sobre el plano (Data/dungeon-map.txt).</summary>
 public class MapTests
 {
-    // Semilla 6: lamp = Well Room, sword = Great Hall, potion = Catacombs (oscura).
+    // Semilla 6: lamp = Sala del Pozo, sword = Gran Salón, potion = Catacumbas (oscura).
     private static Game NewGame() => new(Dungeon.CreateBaseDungeon(6));
 
     /// <summary>Solo el dibujo: sin la línea de estado (primera) ni la leyenda (al final).</summary>
     private static string Drawing(string map) =>
-        string.Join("\n", map.Replace("\r", "").Split('\n').Skip(1).TakeWhile(l => !l.StartsWith("Legend")));
+        string.Join("\n", map.Replace("\r", "").Split('\n').Skip(1).TakeWhile(l => !l.StartsWith("Leyenda")));
 
     [Fact]
     public void Map_shows_the_player_the_current_room_and_the_dungeon_exit()
@@ -20,7 +20,7 @@ public class MapTests
         ActionResult result = game.ProcessCommand("map");
 
         Assert.True(result.Success);
-        Assert.Contains("Room: Entrance", result.Message);
+        Assert.Contains("Sala: Entrada", result.Message);
         Assert.Contains("PL", Drawing(result.Message));
         Assert.Contains("<>", Drawing(result.Message)); // Salida del calabozo.
         Assert.Contains("[]", Drawing(result.Message)); // Paredes.
@@ -81,7 +81,7 @@ public class MapTests
         Assert.DoesNotContain("SW", Drawing(map));
         Assert.DoesNotContain("GO", Drawing(map));
         Assert.Contains("go", Drawing(map));
-        Assert.Contains("Carrying: SW", map);
+        Assert.Contains("Llevas: SW", map);
     }
 
     [Fact]

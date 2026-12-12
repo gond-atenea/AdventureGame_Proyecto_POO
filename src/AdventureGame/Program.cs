@@ -17,7 +17,14 @@ public static class Program
         Dungeon dungeon = Dungeon.CreateBaseDungeon(seed);
         var game = new Game(dungeon);
 
-        Console.WriteLine($"(Dungeon seed: {seed}. Run with --seed {seed} to replay this exact dungeon.)\n");
+        Console.OutputEncoding = System.Text.Encoding.UTF8; // Para las tildes y la ñ.
+
+        Console.WriteLine(game.Intro());
+        Console.WriteLine($"\n(Semilla de la mazmorra: {seed}. Usa --seed {seed} para repetir esta misma partida.)");
+        Console.Write("Presiona Enter para comenzar...");
+        Console.ReadLine();
+        Console.WriteLine();
+
         Console.WriteLine(game.Start());
         ShowMap(game);
 

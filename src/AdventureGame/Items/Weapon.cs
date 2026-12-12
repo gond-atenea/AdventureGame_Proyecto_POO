@@ -23,7 +23,7 @@ public sealed class Weapon : Item, IUsable
         return ActionResult.Fail("You swing the sword at the empty air. There is nothing to fight here.");
     }
 
-    public override string Describe() => "a sword";
+    public override string Describe() => WithKeyword("una espada corta");
 
     public override char? MapSymbol => 'S';
 

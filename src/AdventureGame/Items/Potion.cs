@@ -18,7 +18,7 @@ public sealed class Potion : Item, IUsable
         return ActionResult.Ok("You drink the potion. Your wounds close and you feel healthy again.");
     }
 
-    public override string Describe() => "a healing potion";
+    public override string Describe() => WithKeyword("una poción curativa");
 
     public override char? MapSymbol => 'P';
 

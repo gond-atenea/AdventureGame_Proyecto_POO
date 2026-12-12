@@ -33,8 +33,8 @@ public static class TileMapRenderer
     private const string PlayerTile = "PL";
 
     public const string Legend =
-        "Legend: PL you   [] wall   .. dark   :: closed door   <> dungeon exit\n"
-      + "        LA lamp   SW sword   PO potion   KE key   CH chest   $$ treasure   LV lever   GO goblin";
+        "Leyenda: PL tú   [] pared   .. oscuro   :: puerta cerrada   <> salida de la mazmorra\n"
+      + "         LA lámpara  SW espada  PO poción  KE llave  CH cofre  $$ tesoro  LV palanca  GO goblin";
 
     /// <param name="fullMap">true = el plano completo (MAP); false = ventana alrededor del jugador.</param>
     public static string Render(Dungeon dungeon, Player player, bool fullMap = false)
@@ -162,9 +162,9 @@ public static class TileMapRenderer
     {
         var text = new StringBuilder();
         string carried = player.Inventory.IsEmpty
-            ? "nothing"
+            ? "nada"
             : string.Join(" ", player.Inventory.Items.Select(i => i.MapTile?.Trim()).Where(t => t is not null));
-        text.AppendLine($"Room: {player.CurrentRoom.Name}   Health: {player.Condition}   Carrying: {carried}");
+        text.AppendLine($"Sala: {player.CurrentRoom.Name}   Salud: {player.Condition.ToSpanish()}   Llevas: {carried}");
 
         for (int y = y0; y <= y1; y++)
         {

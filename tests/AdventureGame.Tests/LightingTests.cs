@@ -53,7 +53,7 @@ public class LightingTests
 
         Assert.True(world.Player.Inventory.IsEmpty);
         Assert.True(world.DarkRoom.IsIlluminatedFor(world.Player));
-        Assert.DoesNotContain("pitch black", world.Do("look").Message);
+        Assert.DoesNotContain("completamente oscuro", world.Do("look").Message);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class LightingTests
 
         Assert.True(result.Success);
         Assert.True(world.Player.IsAlive);
-        Assert.DoesNotContain("pitch black", result.Message);
+        Assert.DoesNotContain("completamente oscuro", result.Message);
         Assert.True(world.Do("look").Success);
     }
 

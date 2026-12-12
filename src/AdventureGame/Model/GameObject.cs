@@ -39,9 +39,8 @@ public abstract class GameObject
     /// <summary>Versión de 2 caracteres para el plano (por ejemplo "SW" = sword, "GO" = goblin).</summary>
     public virtual string? MapTile => MapSymbol is char c ? c + " " : null;
 
-    /// <summary>"iron key" -> "an iron key", "sword" -> "a sword".</summary>
-    protected static string WithArticle(string noun) =>
-        ("aeiou".Contains(char.ToLowerInvariant(noun[0])) ? "an " : "a ") + noun;
+    /// <summary>Agrega la palabra en inglés que el jugador debe escribir: "una espada (SWORD)".</summary>
+    protected string WithKeyword(string phrase) => $"{phrase} ({Name.ToUpperInvariant()})";
 
     public override string ToString() => Name;
 }

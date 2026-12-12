@@ -27,8 +27,9 @@ public sealed class Lever : InteractiveObject, IInteractable
         return ActionResult.Ok($"You pull the lever. With a grinding sound, a hidden passage opens to the {direction}!");
     }
 
-    public override string Describe() =>
-        IsActivated ? "A rusty lever in the wall has been pulled down." : "A rusty lever sticks out of the wall.";
+    public override string Describe() => IsActivated
+        ? $"{WithKeyword("La palanca oxidada")} ya está bajada."
+        : $"{WithKeyword("Una palanca oxidada")} sobresale de la pared.";
 
     public override char? MapSymbol => IsActivated ? 'v' : 'V';
 

@@ -89,8 +89,8 @@ public class InventoryTests
 
         ActionResult result = world.Do("inventory");
 
-        Assert.Contains("sword", result.Message);
-        Assert.Contains("potion", result.Message);
+        Assert.Contains("SWORD", result.Message);
+        Assert.Contains("POTION", result.Message);
     }
 
     [Fact]

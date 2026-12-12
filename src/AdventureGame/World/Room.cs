@@ -89,16 +89,16 @@ public sealed class Room
     {
         if (!IsIlluminatedFor(player))
         {
-            return $"== {Name} ==\nIt is pitch black. You are likely to be eaten by a grue.\n"
-                 + "(Only going back the way you came, or lighting a lamp you carry, is safe here.)";
+            return $"== {Name} ==\nEstá completamente oscuro. Es probable que te devore un grue.\n"
+                 + "(Aquí solo es seguro volver por donde viniste o encender una lámpara que lleves.)";
         }
 
         var text = new StringBuilder();
         text.AppendLine($"== {Name} ==");
-        text.AppendLine(Description);
+        text.AppendLine(Wrap(Description, 80));
 
         if (_items.Count > 0)
-            text.AppendLine("You see: " + string.Join(", ", _items.Select(i => i.Describe())) + ".");
+            text.AppendLine("Ves: " + string.Join(", ", _items.Select(i => i.Describe())) + ".");
 
         foreach (InteractiveObject obj in _objects)
             text.AppendLine(obj.Describe());
@@ -106,10 +106,31 @@ public sealed class Room
         foreach (Creature creature in _creatures.Where(c => c.IsVisible))
             text.AppendLine(creature.Describe());
 
-        List<string> exits = VisibleExits.Select(e => e.Direction.ToText()).ToList();
-        text.Append(exits.Count == 0 ? "There are no exits." : "Exits: " + string.Join(", ", exits) + ".");
+        List<string> exits = VisibleExits
+            .Select(e => $"{e.Direction.ToSpanish()} ({e.Direction.ToText().ToUpperInvariant()})")
+            .ToList();
+        text.Append(exits.Count == 0 ? "No hay salidas." : "Salidas: " + string.Join(", ", exits) + ".");
 
         return text.ToString();
+    }
+
+    /// <summary>Corta un texto largo en líneas de como máximo <paramref name="width"/> caracteres.</summary>
+    private static string Wrap(string text, int width)
+    {
+        var lines = new List<string>();
+        var line = new StringBuilder();
+        foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > width)
+            {
+                lines.Add(line.ToString());
+                line.Clear();
+            }
+            if (line.Length > 0) line.Append(' ');
+            line.Append(word);
+        }
+        lines.Add(line.ToString());
+        return string.Join("\n", lines);
     }
 
     public override string ToString() => Name;

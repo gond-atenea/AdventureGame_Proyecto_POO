@@ -32,15 +32,15 @@ public sealed class AutoPlayer
         CollectItem("potion");
         CollectItem("iron key");
 
-        GoTo(d.GetRoom("Great Hall")!);
+        GoTo(d.GetRoom(DungeonFactory.RoomNames.GreatHall)!);
         Do("open iron door");
 
         CollectItem("golden key");
 
-        GoTo(d.GetRoom("Library")!);
+        GoTo(d.GetRoom(DungeonFactory.RoomNames.Library)!);
         Do("interact lever");
 
-        GoTo(d.GetRoom("Treasury")!);
+        GoTo(d.GetRoom(DungeonFactory.RoomNames.Treasury)!);
         Do("open chest");
         Do("take treasure");
     }
@@ -64,7 +64,7 @@ public sealed class AutoPlayer
         {
             // Si un goblin activo protege la salida, primero se usa la espada.
             Exit exit = Player.CurrentRoom.GetExit(direction)!;
-            if (Player.CurrentRoom.Creatures.OfType<Goblin>().Any(g => g.IsActive && g.Describe().Contains(direction.ToText())))
+            if (Player.CurrentRoom.Creatures.OfType<Goblin>().Any(g => g.IsActive && g.GuardedExit == exit))
                 Do("use sword");
 
             Do($"go {direction.ToText()}");

@@ -105,8 +105,8 @@ public class TileMapTests
     {
         Dungeon dungeon = Dungeon.CreateBaseDungeon(6);
         var game = new Game(dungeon);
-        Room library = dungeon.GetRoom("Library")!;
-        Room treasury = dungeon.GetRoom("Treasury")!;
+        Room library = dungeon.GetRoom(DungeonFactory.RoomNames.Library)!;
+        Room treasury = dungeon.GetRoom(DungeonFactory.RoomNames.Treasury)!;
         TileMapRenderer.Corridor secret = new TileMapRenderer.Layout(dungeon.TileMap!, dungeon).Corridors
             .Single(c => c.Rooms.Contains(library) && c.Rooms.Contains(treasury));
 

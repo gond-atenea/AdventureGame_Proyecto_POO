@@ -20,7 +20,7 @@ public class LeverTests
         (TestWorld world, _) = WorldWithLever();
 
         Assert.Null(world.SideRoom.GetExit(Direction.East));
-        Assert.DoesNotContain("east", world.Do("look").Message.Split("Exits:")[1]);
+        Assert.DoesNotContain("EAST", world.Do("look").Message.Split("Salidas:")[1]);
         Assert.False(world.Do("go east").Success);
     }
 

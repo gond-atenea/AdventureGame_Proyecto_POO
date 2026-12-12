@@ -12,7 +12,7 @@ public sealed class Door : LockableObject
 
     public override string Describe()
     {
-        string state = IsOpen ? "open" : IsLocked ? "closed and locked" : "closed";
-        return $"There is {WithArticle(Name)} here ({state}).";
+        string state = IsOpen ? "abierta" : IsLocked ? "cerrada con llave" : "cerrada";
+        return $"Hay {WithKeyword(Description.TrimEnd('.').ToLowerInvariant())}: está {state}.";
     }
 }

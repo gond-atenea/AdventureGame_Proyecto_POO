@@ -23,7 +23,8 @@ public sealed class Lamp : Item, IUsable, ILightSource
             : "You switch the lamp off.");
     }
 
-    public override string Describe() => IsLit ? "a brass lamp (lit)" : "a brass lamp (off)";
+    public override string Describe() =>
+        WithKeyword(IsLit ? "una lámpara de latón, encendida" : "una lámpara de latón, apagada");
 
     public override char? MapSymbol => 'L';
 

@@ -12,7 +12,7 @@ public sealed class Treasure : Item
 
     public override void OnTaken(Player player) => IsCollected = true;
 
-    public override string Describe() => "the glittering treasure";
+    public override string Describe() => WithKeyword("el resplandeciente tesoro del rey Aldric");
 
     public override char? MapSymbol => '$';
 

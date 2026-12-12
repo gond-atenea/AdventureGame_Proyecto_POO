@@ -35,8 +35,8 @@ public sealed class Inventory
     public string Describe()
     {
         if (IsEmpty)
-            return "You are carrying nothing.";
+            return "No llevas nada.";
 
-        return "You are carrying:\n" + string.Join("\n", _items.Select(i => "  - " + i.Describe()));
+        return "Llevas:\n" + string.Join("\n", _items.Select(i => "  - " + i.Describe()));
     }
 }

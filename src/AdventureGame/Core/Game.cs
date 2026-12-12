@@ -28,10 +28,12 @@ public sealed class Game
 
     public bool IsOver => State != GameState.Playing;
 
+    /// <summary>Historia de introducción (Program la muestra antes de empezar).</summary>
+    public string Intro() => Story.FramedIntro();
+
+    /// <summary>Primera descripción de la partida.</summary>
     public string Start() =>
-        "Welcome to the Adventure Game!\n"
-        + "Find the treasure hidden somewhere in this dungeon. Beware of the dark...\n"
-        + "Type HELP for a list of commands.\n\n"
+        "Escribe HELP para ver los comandos (se escriben en inglés).\n\n"
         + Player.CurrentRoom.Describe(Player);
 
     public ActionResult ProcessCommand(string? input)
@@ -76,9 +78,9 @@ public sealed class Game
 
     public string EndMessage => State switch
     {
-        GameState.Won => "*** VICTORY! You escaped with the treasure. Congratulations! ***",
-        GameState.Defeated => "*** GAME OVER. You have been defeated. ***",
-        GameState.Quit => "You leave the dungeon. Goodbye!",
+        GameState.Won => Story.Victory,
+        GameState.Defeated => Story.Defeat,
+        GameState.Quit => Story.Quit,
         _ => string.Empty
     };
 

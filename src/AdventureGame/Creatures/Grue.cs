@@ -19,5 +19,5 @@ public sealed class Grue : Creature
         return ActionResult.Fail("Something slithers in the darkness... You have been eaten by a grue.");
     }
 
-    public override string Describe() => "You sense something lurking in the dark.";
+    public override string Describe() => "Sientes que algo acecha en la oscuridad.";
 }

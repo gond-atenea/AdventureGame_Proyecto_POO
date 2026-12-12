@@ -6,3 +6,8 @@ public enum HealthState
     Healthy,
     Wounded
 }
+
+public static class HealthStateExtensions
+{
+    public static string ToSpanish(this HealthState state) => state == HealthState.Healthy ? "Sano" : "Herido";
+}

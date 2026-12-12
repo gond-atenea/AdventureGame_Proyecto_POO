@@ -41,9 +41,12 @@ public sealed class Goblin : Creature
                              + "in a corner. The way is clear.");
     }
 
+    /// <summary>La salida que protege.</summary>
+    public Exit GuardedExit => _guardedExit;
+
     public override string Describe() => IsActive
-        ? $"A snarling goblin guards the passage {_guardedExit.Direction.ToText()}."
-        : "A defeated goblin cowers in the corner.";
+        ? $"¡{WithKeyword("Un goblin")} gruñe y bloquea el pasaje al {_guardedExit.Direction.ToSpanish()}!"
+        : "Un goblin derrotado tiembla en un rincón.";
 
     public override char? MapSymbol => IsActive ? 'G' : 'g';
 

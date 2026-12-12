@@ -17,7 +17,8 @@ public sealed class Key : Item
 
     public bool Unlocks(LockableObject lockable) => lockable.RequiredKeyId == KeyId;
 
-    public override string Describe() => WithArticle(Name);
+    /// <summary>Usa su descripción en español: "una pesada llave de hierro negro (IRON KEY)".</summary>
+    public override string Describe() => WithKeyword(Description.TrimEnd('.').ToLowerInvariant());
 
     public override char? MapSymbol => 'K';
 

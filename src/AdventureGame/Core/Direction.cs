@@ -34,4 +34,14 @@ public static class DirectionExtensions
     };
 
     public static string ToText(this Direction direction) => direction.ToString().ToLowerInvariant();
+
+    /// <summary>Nombre en español para las descripciones ("north" -> "norte").</summary>
+    public static string ToSpanish(this Direction direction) => direction switch
+    {
+        Direction.North => "norte",
+        Direction.South => "sur",
+        Direction.East => "este",
+        Direction.West => "oeste",
+        _ => throw new ArgumentOutOfRangeException(nameof(direction))
+    };
 }
